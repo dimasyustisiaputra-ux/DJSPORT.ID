@@ -26,6 +26,13 @@ async function Isi({ params }: Pick<PageProps<"/kategori/[slug]">, "params">) {
   // Sub-kategori ikut tampilan induknya bila induknya berbentuk pricelist
   const pricelist = category.tampilan === "pricelist" || parent?.tampilan === "pricelist";
   const settings = pricelist ? await getSiteSettings() : null;
+  if (pricelist) {
+    // Urutan pricelist: ikut urutan sub-kategori (seperti tombol di bawah banner), lalu harga termurah di tiap sub-kategori.
+    // Produk yang langsung berada di kategori induk (tanpa sub-kategori) ditaruh paling akhir.
+    const urutanSub = new Map(category.children.map((s, i) => [s.slug, i]));
+    const posisi = (slug?: string) => (slug !== undefined && urutanSub.has(slug) ? urutanSub.get(slug)! : urutanSub.size);
+    produk.sort((a, b) => posisi(a.category?.slug) - posisi(b.category?.slug) || a.minPrice - b.minPrice);
+  }
 
   return (
     <>
