@@ -110,74 +110,94 @@ export function PricelistCards({
           </div>
         )}
 
-        <ul aria-label={`Daftar harga ${title}`} className="mt-3 space-y-2 sm:mt-4 sm:space-y-3">
-          {products.map((p, i) => (
-            <li
-              key={p.id}
-              className="grid grid-cols-[76px_1fr] items-start gap-x-3 gap-y-3 rounded-2xl border border-line bg-white p-3 transition hover:border-gray-300 hover:shadow-md sm:grid-cols-[112px_1fr_auto] sm:gap-x-5 sm:gap-y-1 sm:p-4"
-            >
-              <div className="relative row-span-2 aspect-square overflow-hidden rounded-xl bg-brand-paper">
-                {p.image ? (
-                  <Image src={p.image} alt={p.name} fill sizes="(min-width: 640px) 112px, 76px" className="object-cover" priority={i < 3} />
-                ) : (
-                  <div className="brand-gradient absolute inset-0"><div className="brand-stripes absolute inset-0" /></div>
-                )}
-              </div>
+        <ul aria-label={`Daftar harga ${title}`} className="mt-3 space-y-2 sm:mt-4 sm:space-y-3" hidden={products.length === 0}>
+          {products.map((p, i) => {
+            const diskon = p.hargaCoret !== null && p.hargaCoret > p.minPrice;
+            return (
+              // Seluruh kartu bisa diklik ke halaman detail: tautan nama produk direntangkan menutupi kartu (after:inset-0),
+              // tombol di dalam kartu diberi z-10 agar tetap bisa diklik sendiri.
+              <li
+                key={p.id}
+                className="group relative grid grid-cols-[38%_1fr] gap-3 rounded-2xl border border-line bg-white p-3 transition hover:border-gray-300 hover:shadow-md sm:grid-cols-[200px_1fr] sm:gap-5 sm:p-4"
+              >
+                <div className="relative aspect-[3/4] overflow-hidden rounded-xl bg-brand-paper sm:row-span-2">
+                  {p.image ? (
+                    <Image
+                      src={p.image}
+                      alt=""
+                      fill
+                      sizes="(min-width: 640px) 200px, 40vw"
+                      className="object-cover transition-transform duration-300 group-hover:scale-105"
+                      priority={i < 2}
+                    />
+                  ) : (
+                    <div className="brand-gradient absolute inset-0"><div className="brand-stripes absolute inset-0" /></div>
+                  )}
+                </div>
 
-              {/* nama + label */}
-              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 self-end sm:self-start">
-                <h2 className="text-base font-bold leading-tight sm:text-xl">{p.name}</h2>
-                {p.label && (
-                  <span className="brand-gradient rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">{p.label}</span>
-                )}
-              </div>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <h2 className="text-base font-bold leading-tight sm:text-2xl">
+                      <Link href={`/produk/${p.slug}`} className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-brand-orange">
+                        {p.name}
+                      </Link>
+                    </h2>
+                    {p.label && (
+                      <span className="brand-gradient rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">{p.label}</span>
+                    )}
+                  </div>
 
-              {/* harga: di HP di bawah nama, di layar lebar di kolom kanan */}
-              <div className="col-start-2 row-start-2 self-start sm:col-start-3 sm:row-span-2 sm:row-start-1 sm:text-right">
-                {p.hargaCoret !== null && p.hargaCoret > p.minPrice && (
-                  <p className="flex items-center gap-1.5 sm:justify-end">
-                    {/* persen diskon dibulatkan ke bawah, tanpa angka di belakang koma */}
-                    <span className="rounded bg-red-50 px-1.5 py-0.5 text-[10px] font-bold text-brand-red sm:text-[11px]">
-                      Disc {Math.floor(((p.hargaCoret - p.minPrice) / p.hargaCoret) * 100)}%
-                    </span>
-                    <span className="text-xs text-muted line-through sm:text-sm">{rupiah(p.hargaCoret)}</span>
+                  {diskon && (
+                    <p className="mt-1.5 flex flex-wrap items-center gap-1.5 sm:mt-2 sm:gap-2">
+                      {/* persen diskon dibulatkan ke bawah, tanpa angka di belakang koma */}
+                      <span className="rounded-md bg-red-50 px-1.5 py-0.5 text-[11px] font-bold text-brand-red sm:px-2 sm:text-sm">
+                        Disc {Math.floor(((p.hargaCoret! - p.minPrice) / p.hargaCoret!) * 100)}%
+                      </span>
+                      <span className="text-xs text-muted line-through sm:text-base">{rupiah(p.hargaCoret!)}</span>
+                    </p>
+                  )}
+                  <p className={`flex flex-wrap items-baseline gap-x-1.5 ${diskon ? "mt-0.5" : "mt-1.5 sm:mt-2"}`}>
+                    {p.minPrice !== p.maxPrice && <span className="text-xs text-muted">mulai</span>}
+                    <span className="whitespace-nowrap text-xl font-bold leading-tight sm:text-3xl">{rupiah(p.minPrice)}</span>
+                    {p.satuan && <span className="text-[11px] font-medium text-muted sm:text-sm">{p.satuan}</span>}
                   </p>
-                )}
-                {p.minPrice !== p.maxPrice && <p className="text-[10px] text-muted">mulai</p>}
-                <p className="whitespace-nowrap text-xl font-bold leading-tight sm:text-2xl">{rupiah(p.minPrice)}</p>
-                {p.satuan && <p className="text-[11px] font-medium text-muted sm:text-xs">{p.satuan}</p>}
-              </div>
 
-              {/* poin, tautan detail, dan tombol sales: di HP selebar kartu */}
-              <div className="col-span-2 min-w-0 sm:col-span-1 sm:col-start-2 sm:row-start-2">
-                {p.poin.length > 0 && (
-                  <ul className="mt-1 space-y-0.5 text-[11px] leading-snug text-muted sm:text-xs">
-                    {p.poin.map((b) => (
-                      <li key={b}>+ {b}</li>
-                    ))}
-                  </ul>
-                )}
-                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-                  <Link href={`/produk/${p.slug}`} className="text-xs font-semibold text-brand-ink underline-offset-4 hover:text-brand-orange hover:underline">
-                    Lihat detail & foto →
+                  {p.poin.length > 0 && (
+                    <ul className="mt-2 space-y-0.5 text-[11px] leading-snug text-muted sm:mt-3 sm:text-sm">
+                      {p.poin.map((b) => (
+                        <li key={b}>+ {b}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
+                {/* tombol: di HP selebar kartu, di layar lebar di kolom kanan bawah */}
+                <div className="relative z-10 col-span-2 grid grid-cols-2 gap-2 self-end sm:col-span-1 sm:col-start-2 sm:flex sm:flex-wrap">
+                  <Link
+                    href={`/produk/${p.slug}`}
+                    tabIndex={-1}
+                    aria-hidden
+                    className="flex items-center justify-center whitespace-nowrap rounded-lg bg-brand-orange px-3 py-2 text-xs font-bold sm:px-4 sm:py-2.5 sm:text-sm text-white transition hover:bg-brand-red"
+                  >
+                    Selengkapnya
                   </Link>
                   {settings.whatsappNumber && (
                     <button
                       type="button"
                       onClick={() => hubungiSales(p)}
                       aria-label={`Hubungi sales tentang ${p.name} lewat WhatsApp`}
-                      className="flex items-center gap-1.5 rounded-md bg-[#25D366] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#1ebe5a]"
+                      className="flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[#25D366] px-3 py-2 text-xs font-bold sm:gap-2 sm:px-4 sm:py-2.5 sm:text-sm text-white transition hover:bg-[#1ebe5a]"
                     >
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
                         <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z" />
                       </svg>
                       Hubungi Sales
                     </button>
                   )}
                 </div>
-              </div>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
 
         <p className="mt-6 text-center text-xs text-muted">Harga dapat berubah sesuai desain, bahan, dan jumlah pesanan.</p>
