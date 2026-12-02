@@ -14,7 +14,6 @@ export function ProductView({ product, settings }: { product: ProductDetail; set
     product.colors.find((c) => product.variants.some((v) => v.color_name === c.name && v.stock > 0))?.name ?? product.colors[0]?.name ?? "",
   );
   const [ukuran, setUkuran] = useState<string | null>(null);
-  const [jumlah, setJumlah] = useState(1);
   const [fotoAktif, setFotoAktif] = useState(0);
   const [pesan, setPesan] = useState<{ ok: boolean; teks: string } | null>(null);
 
@@ -27,7 +26,6 @@ export function ProductView({ product, settings }: { product: ProductDetail; set
   const varianUkuran = (size: string) => product.variants.find((v) => v.color_name === warna && v.size === size);
   // Produk tanpa ukuran: varian satu-satunya (ukuran kosong) langsung terpilih
   const terpilih = ukuran ? varianUkuran(ukuran) : product.sizes.length === 0 ? varianUkuran("") : undefined;
-  const maksJumlah = terpilih?.dipesan ? Math.max(1, Math.min(99, terpilih.stock)) : 99;
 
   function masukkanKeranjang() {
     if (!terpilih) return setPesan({ ok: false, teks: product.sizes.length ? "Pilih ukuran terlebih dahulu." : "Produk ini belum bisa dipesan." });
@@ -44,9 +42,9 @@ export function ProductView({ product, settings }: { product: ProductDetail; set
         harga: terpilih.price,
         image: (product.images.find((f) => f.color_name === terpilih.color_name) ?? product.images[0])?.url ?? null,
       },
-      Math.min(jumlah, maksJumlah),
+      1, // jumlah diatur di halaman keranjang
     );
-    setPesan({ ok: true, teks: `${jumlah} × ${product.name}${terpilih.color_name ? ` (${terpilih.color_name}${terpilih.size ? `, ${terpilih.size}` : ""})` : terpilih.size ? ` (${terpilih.size})` : ""} masuk keranjang.` });
+    setPesan({ ok: true, teks: `${product.name}${terpilih.color_name ? ` (${terpilih.color_name}${terpilih.size ? `, ${terpilih.size}` : ""})` : terpilih.size ? ` (${terpilih.size})` : ""} masuk keranjang.` });
   }
   const warnaBisaDipesan = product.variants.some((v) => v.color_name === warna && v.dipesan);
   const hargaWarna = product.variants.filter((v) => v.color_name === warna).map((v) => v.price);
@@ -65,7 +63,6 @@ export function ProductView({ product, settings }: { product: ProductDetail; set
       const v = product.variants.find((x) => x.color_name === nama && x.size === ukuran);
       if (!v || v.stock === 0) setUkuran(null);
     }
-    setJumlah(1);
   }
 
   /** Pesan WhatsApp berisi detail pilihan pengunjung; dibuat saat tombol diklik agar tautan produk akurat. */
@@ -77,7 +74,6 @@ export function ProductView({ product, settings }: { product: ProductDetail; set
       `*${product.name}*`,
       warna ? `Warna: ${warna}` : null,
       product.sizes.length ? `Ukuran: ${terpilih?.size ?? "(belum dipilih)"}` : null,
-      `Jumlah: ${jumlah}`,
       `Harga: ${harga}`,
       "",
       window.location.origin + `/produk/${product.slug}`,
@@ -163,7 +159,6 @@ export function ProductView({ product, settings }: { product: ProductDetail; set
                     disabled={tidakAda}
                     onClick={() => {
                       setUkuran(s);
-                      setJumlah(1);
                       setPesan(null);
                     }}
                     aria-pressed={ukuran === s}
@@ -191,11 +186,6 @@ export function ProductView({ product, settings }: { product: ProductDetail; set
         {(warnaBisaDipesan || settings.whatsappNumber) && (
           <>
             <div className="mt-6 flex flex-wrap items-center gap-3">
-              <div className="flex items-center rounded-md border border-line">
-                <button onClick={() => setJumlah((j) => Math.max(1, j - 1))} className="px-3 py-2.5 text-lg" aria-label="Kurangi jumlah">−</button>
-                <span className="w-10 text-center font-semibold" aria-live="polite">{jumlah}</span>
-                <button onClick={() => setJumlah((j) => Math.min(maksJumlah, j + 1))} className="px-3 py-2.5 text-lg" aria-label="Tambah jumlah">+</button>
-              </div>
               {warnaBisaDipesan && (
                 <button onClick={masukkanKeranjang} className="brand-gradient flex-1 rounded-md px-6 py-3 font-semibold text-white">
                   Tambah ke Keranjang
@@ -226,7 +216,7 @@ export function ProductView({ product, settings }: { product: ProductDetail; set
             <p className="mt-3 text-xs text-muted">
               {warnaBisaDipesan
                 ? "Pesan langsung lewat keranjang (tanpa daftar akun), atau tanyakan dulu ke tim sales lewat WhatsApp."
-                : "Pilihan warna, ukuran, dan jumlah Anda akan otomatis tertulis di pesan untuk tim sales DJSport."}
+                : "Pilihan warna dan ukuran Anda akan otomatis tertulis di pesan untuk tim sales DJSport."}
             </p>
           </>
         )}

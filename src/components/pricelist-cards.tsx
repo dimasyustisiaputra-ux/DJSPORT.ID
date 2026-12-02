@@ -71,7 +71,15 @@ export function PricelistCards({
   }
 
   return (
-    <section className="bg-white">
+    <section className="relative isolate">
+      {/* pendar lembut di belakang kartu agar efek kaca (glassy white) terlihat */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-b from-white via-[#f7f5f3] to-white" />
+        <div className="absolute -left-16 top-[22%] h-80 w-80 rounded-full bg-brand-orange/25 blur-3xl" />
+        <div className="absolute -right-16 top-[45%] h-96 w-96 rounded-full bg-slate-400/30 blur-3xl" />
+        <div className="absolute -left-10 top-[70%] h-80 w-80 rounded-full bg-brand-red/15 blur-3xl" />
+        <div className="absolute -right-10 top-[88%] h-72 w-72 rounded-full bg-brand-orange/20 blur-3xl" />
+      </div>
       <div className="mx-auto max-w-3xl">
         <h1 className="sr-only">{title}</h1>
         <BannerKategori title={title} banner={banner} />
@@ -93,7 +101,7 @@ export function PricelistCards({
                   className={`flex flex-auto items-center justify-center rounded-lg border px-2 py-1.5 text-center text-[11px] font-medium leading-tight sm:flex-none sm:rounded-full sm:px-4 sm:text-sm ${
                     s.name.length <= 10 ? "whitespace-nowrap" : "min-w-16"
                   } ${
-                    ini ? "border-brand-ink bg-brand-ink text-white" : "border-line hover:border-brand-ink"
+                    ini ? "border-brand-ink bg-brand-ink text-white" : "glass-card hover:border-brand-ink"
                   }`}
                 >
                   {s.name}
@@ -118,9 +126,9 @@ export function PricelistCards({
               // tombol di dalam kartu diberi z-10 agar tetap bisa diklik sendiri.
               <li
                 key={p.id}
-                className="group relative grid grid-cols-[38%_1fr] gap-3 rounded-2xl border border-line bg-white p-3 transition hover:border-gray-300 hover:shadow-md sm:grid-cols-[200px_1fr] sm:gap-5 sm:p-4"
+                className="glass-card glass-card-hover group relative grid grid-cols-[38%_1fr] gap-3 rounded-2xl p-3 transition-shadow sm:grid-cols-[200px_1fr] sm:gap-5 sm:p-4"
               >
-                <div className="relative aspect-[3/4] overflow-hidden rounded-xl bg-brand-paper sm:row-span-2">
+                <div className="relative aspect-[3/4] overflow-hidden rounded-xl bg-white/70 ring-1 ring-black/5 sm:row-span-2">
                   {p.image ? (
                     <Image
                       src={p.image}
