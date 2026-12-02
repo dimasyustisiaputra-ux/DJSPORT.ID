@@ -3,7 +3,6 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { getCategories } from "@/lib/catalog";
 import { getMember } from "@/lib/auth";
-import { MobileMenu } from "@/components/mobile-menu";
 import { CartButton } from "@/components/cart-button";
 
 /** Kategori yang ditampilkan di navbar (diatur di Admin → Kategori). */
@@ -53,10 +52,6 @@ async function CategoryNav() {
   );
 }
 
-async function MobileCategoryMenu() {
-  return <MobileMenu categories={await navCategories()} />;
-}
-
 async function UserNav() {
   const member = await getMember();
   // Pengunjung umum tidak melihat tombol login; tim admin masuk lewat /masuk.
@@ -83,9 +78,6 @@ export function SiteHeader() {
     <header className="relative z-20 border-b border-line bg-white">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 md:gap-4">
         <div className="flex items-center gap-1">
-          <Suspense fallback={<div className="h-10 w-10 md:hidden" />}>
-            <MobileCategoryMenu />
-          </Suspense>
           <Link href="/" className="flex items-center gap-2">
             <Image src="/brand/logo.png" alt="DJSport" width={58} height={40} priority />
           </Link>

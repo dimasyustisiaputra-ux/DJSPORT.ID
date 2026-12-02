@@ -17,6 +17,8 @@ const BANNER_CADANGAN: Banner = {
   text_color: "terang",
 };
 
+// Catatan: saat ini "/" dialihkan ke /kategori/djsport-id-kategori-customjersey (lihat redirects di next.config.ts),
+// jadi halaman ini tidak tampil sampai aturan itu dihapus.
 export default async function Home() {
   const [categories, banners, products] = await Promise.all([getCategories(), getActiveBanners(), getProducts()]);
   return (

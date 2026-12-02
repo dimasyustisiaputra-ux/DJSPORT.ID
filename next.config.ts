@@ -9,6 +9,11 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "xkpajughgxsrfbyjvddv.supabase.co", pathname: "/storage/v1/object/public/**" },
     ],
   },
+  // Beranda djsport.id langsung membuka pricelist Custom Jersey. Sementara (307), jadi mudah dikembalikan:
+  // hapus aturan ini agar beranda lama (banner + semua produk, src/app/page.tsx) tampil lagi.
+  async redirects() {
+    return [{ source: "/", destination: "/kategori/djsport-id-kategori-customjersey", permanent: false }];
+  },
   turbopack: {
     rules: {
       "*.css": {
