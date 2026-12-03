@@ -11,10 +11,25 @@ export async function generateMetadata({ params }: PageProps<"/produk/[slug]">):
   const { slug } = await params;
   const p = await getProductBySlug(slug);
   if (!p) return { title: "Produk tidak ditemukan — DJSport" };
+  const title = `${p.name} — DJSport`;
+  const description = p.description?.replace(/\s+/g, " ").slice(0, 160) ?? `Harga dan detail ${p.name} di DJSport.`;
+  // Foto asli bisa >2 MB, padahal WhatsApp hanya menampilkan thumbnail yang kecil (±300 KB).
+  // Jadi pratinjau memakai versi yang diperkecil oleh pengecil gambar Next.js (±100 KB).
+  const thumb = p.image ? (p.image.includes(".supabase.co/") ? `/_next/image?url=${encodeURIComponent(p.image)}&w=1080&q=75` : p.image) : null;
   return {
-    title: `${p.name} — DJSport`,
-    description: p.description?.slice(0, 160) ?? `Harga dan detail ${p.name} di DJSport.`,
-    openGraph: p.image ? { images: [p.image] } : undefined,
+    title,
+    description,
+    alternates: { canonical: `/produk/${slug}` },
+    openGraph: {
+      title,
+      description,
+      url: `/produk/${slug}`,
+      siteName: "DJSport",
+      locale: "id_ID",
+      type: "website",
+      images: thumb ? [{ url: thumb, width: 1080, alt: p.name, type: "image/jpeg" }] : undefined,
+    },
+    twitter: { card: thumb ? "summary_large_image" : "summary", title, description, images: thumb ? [thumb] : undefined },
   };
 }
 

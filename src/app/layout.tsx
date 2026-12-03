@@ -11,6 +11,9 @@ const poppins = Poppins({ variable: "--font-poppins", subsets: ["latin"], weight
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
+  // Alamat utama untuk tautan & gambar pratinjau (thumbnail) saat link dibagikan
+  metadataBase: new URL("https://djsport.id"),
+  openGraph: { siteName: "DJSport", locale: "id_ID", type: "website" },
   title: "DJSport — Perlengkapan Olahraga",
   description: "Katalog dan pricelist perlengkapan olahraga DJSport. Hubungi tim sales kami via WhatsApp untuk pemesanan.",
   icons: { icon: "/brand/logo.png" },
