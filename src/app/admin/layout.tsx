@@ -18,6 +18,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
             <Link href="/admin/produk" className="rounded-md px-3 py-2 hover:bg-white">Produk</Link>
             <Link href="/admin/produk/baru" className="rounded-md px-3 py-2 hover:bg-white">+ Tambah produk</Link>
             <Link href="/admin/kategori" className="rounded-md px-3 py-2 hover:bg-white">Kategori</Link>
+            <Link href="/admin/addon" className="rounded-md px-3 py-2 hover:bg-white">Add On</Link>
             <Link href="/admin/banner" className="rounded-md px-3 py-2 hover:bg-white">Banner</Link>
             <Link href="/admin/pengaturan" className="rounded-md px-3 py-2 hover:bg-white">Pengaturan</Link>
           </nav>

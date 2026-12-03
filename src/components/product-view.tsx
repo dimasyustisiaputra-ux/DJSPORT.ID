@@ -7,8 +7,9 @@ import type { ProductDetail } from "@/lib/catalog";
 import { rentangHarga, rupiah } from "@/lib/format";
 import { linkWhatsApp, type SiteSettings } from "@/lib/whatsapp";
 import { tambahKeKeranjang } from "@/lib/cart";
+import type { Addon } from "@/lib/addons";
 
-export function ProductView({ product, settings }: { product: ProductDetail; settings: SiteSettings }) {
+export function ProductView({ product, settings, addons = [] }: { product: ProductDetail; settings: SiteSettings; addons?: Addon[] }) {
   // Produk tanpa pilihan warna memakai warna kosong ("") di variannya
   const [warna, setWarna] = useState<string>(
     product.colors.find((c) => product.variants.some((v) => v.color_name === c.name && v.stock > 0))?.name ?? product.colors[0]?.name ?? "",
@@ -16,6 +17,13 @@ export function ProductView({ product, settings }: { product: ProductDetail; set
   const [ukuran, setUkuran] = useState<string | null>(null);
   const [fotoAktif, setFotoAktif] = useState(0);
   const [pesan, setPesan] = useState<{ ok: boolean; teks: string } | null>(null);
+  // Add-on yang dicentang pengunjung (id)
+  const [addonDipilih, setAddonDipilih] = useState<string[]>([]);
+  const addonTerpilih = addons.filter((a) => addonDipilih.includes(a.id));
+  const tambahan = addonTerpilih.reduce((t, a) => t + a.price, 0);
+  function toggleAddon(id: string) {
+    setAddonDipilih((d) => (d.includes(id) ? d.filter((x) => x !== id) : [...d, id]));
+  }
 
   // Foto untuk warna terpilih (+ foto umum). Bila tidak ada, tampilkan semua.
   const foto = useMemo(() => {
@@ -48,11 +56,12 @@ export function ProductView({ product, settings }: { product: ProductDetail; set
   }
   const warnaBisaDipesan = product.variants.some((v) => v.color_name === warna && v.dipesan);
   const hargaWarna = product.variants.filter((v) => v.color_name === warna).map((v) => v.price);
+  // Harga yang tampil sudah termasuk add-on terpilih
   const harga = terpilih
-    ? rupiah(terpilih.price)
+    ? rupiah(terpilih.price + tambahan)
     : hargaWarna.length
-      ? rentangHarga(Math.min(...hargaWarna), Math.max(...hargaWarna))
-      : rentangHarga(product.minPrice, product.maxPrice);
+      ? rentangHarga(Math.min(...hargaWarna) + tambahan, Math.max(...hargaWarna) + tambahan)
+      : rentangHarga(product.minPrice + tambahan, product.maxPrice + tambahan);
 
   function pilihWarna(nama: string) {
     setWarna(nama);
@@ -74,7 +83,9 @@ export function ProductView({ product, settings }: { product: ProductDetail; set
       `*${product.name}*`,
       warna ? `Warna: ${warna}` : null,
       product.sizes.length ? `Ukuran: ${terpilih?.size ?? "(belum dipilih)"}` : null,
-      `Harga: ${harga}`,
+      ...(addonTerpilih.length
+        ? ["", "Add On:", ...addonTerpilih.map((a) => `- ${a.name} (+${rupiah(a.price)})`), "", `Total: ${harga}`]
+        : [`Harga: ${harga}`]),
       "",
       window.location.origin + `/produk/${product.slug}`,
     ].filter((b) => b !== null);
@@ -118,6 +129,11 @@ export function ProductView({ product, settings }: { product: ProductDetail; set
         )}
         <h1 className="mt-1 font-display text-3xl font-bold uppercase leading-tight md:text-4xl">{product.name}</h1>
         <p className="mt-3 text-2xl font-bold">{harga}</p>
+        {tambahan > 0 && (
+          <p className="mt-1 text-sm text-muted">
+            Termasuk add-on <span className="font-semibold text-brand-orange">+{rupiah(tambahan)}</span>
+          </p>
+        )}
 
         {product.colors.length > 0 && (
           <div className="mt-6">
@@ -225,6 +241,51 @@ export function ProductView({ product, settings }: { product: ProductDetail; set
           <div className="mt-8 border-t border-line pt-6">
             <h2 className="mb-2 font-display text-lg font-bold uppercase">Deskripsi</h2>
             <p className="whitespace-pre-line text-sm leading-relaxed text-foreground/80">{product.description}</p>
+          </div>
+        )}
+
+        {addons.length > 0 && (
+          <div className="mt-8 border-t border-line pt-6">
+            <h2 className="mb-1 font-display text-lg font-bold uppercase">Add On</h2>
+            <p className="mb-3 text-xs text-muted">Klik untuk menambahkan ke pesanan. Harga otomatis bertambah.</p>
+            <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 lg:grid-cols-5">
+              {addons.map((a) => {
+                const aktif = addonDipilih.includes(a.id);
+                return (
+                  <button
+                    key={a.id}
+                    type="button"
+                    onClick={() => toggleAddon(a.id)}
+                    aria-pressed={aktif}
+                    className="group text-left"
+                  >
+                    <span
+                      className={`relative block aspect-square overflow-hidden rounded-lg border-2 bg-brand-paper transition ${
+                        aktif ? "border-brand-orange ring-2 ring-brand-orange/30" : "border-line group-hover:border-brand-ink/40"
+                      }`}
+                    >
+                      {a.image_url ? (
+                        <Image src={a.image_url} alt="" fill sizes="(min-width: 1024px) 110px, 30vw" className="object-cover" />
+                      ) : (
+                        <span className="brand-gradient absolute inset-0 opacity-80" />
+                      )}
+                      <span
+                        className={`absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full border-2 shadow ${
+                          aktif ? "border-brand-orange bg-brand-orange text-white" : "border-white bg-white/80 text-transparent"
+                        }`}
+                        aria-hidden
+                      >
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M5 12.5l4.5 4.5L19 7.5" />
+                        </svg>
+                      </span>
+                    </span>
+                    <span className="mt-1.5 block text-xs font-semibold leading-tight">{a.name}</span>
+                    <span className="block text-xs font-semibold text-brand-orange">+{rupiah(a.price)}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
       </div>

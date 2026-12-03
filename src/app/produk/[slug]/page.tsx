@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { getProductBySlug } from "@/lib/catalog";
 import { ProductView } from "@/components/product-view";
 import { getSiteSettings } from "@/lib/settings";
+import { getAddonsForProduct } from "@/lib/addons";
 
 export async function generateMetadata({ params }: PageProps<"/produk/[slug]">): Promise<Metadata> {
   const { slug } = await params;
@@ -21,7 +22,8 @@ async function Detail({ params }: Pick<PageProps<"/produk/[slug]">, "params">) {
   const { slug } = await params;
   const [product, settings] = await Promise.all([getProductBySlug(slug), getSiteSettings()]);
   if (!product) notFound();
-  return <ProductView product={product} settings={settings} />;
+  const addons = await getAddonsForProduct(product.id);
+  return <ProductView product={product} settings={settings} addons={addons} />;
 }
 
 export default function ProdukPage({ params }: PageProps<"/produk/[slug]">) {
