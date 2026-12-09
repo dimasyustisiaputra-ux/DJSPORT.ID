@@ -9,7 +9,7 @@ import { useEffect, useSyncExternalStore } from "react";
  * postMessage {type:"konvexa-lead", status:"terkirim"} lalu pop-up ditutup. Sudah mengisi = diingat di browser.
  * (Lihat public/lead.html di repo KONVEXA.)
  *
- * Pengunjung organik tidak melihat pop-up. "Dari iklan" = link membawa ?iklan=1 (link djsport.id/iklan, lihat
+ * Pengunjung organik tidak melihat pop-up. "Dari iklan" = link membawa ?iklan=1 (link djsport.id/pricelist, lihat
  * next.config.ts) atau utm_medium=paid/cpc/ads/iklan. Penanda diingat di browser, jadi pop-up tetap muncul
  * di halaman lain sampai form diisi.
  */
