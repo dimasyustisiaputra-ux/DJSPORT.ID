@@ -13,7 +13,30 @@ export async function generateMetadata({ params }: PageProps<"/kategori/[slug]">
   const hasil = await getCategoryBySlug(slug);
   if (!hasil) return { title: "Kategori tidak ditemukan — DJSport" };
   const nama = hasil.parent ? `${hasil.parent.name} ${hasil.category.name}` : hasil.category.name;
-  return { title: `${hasil.category.name} — DJSport`, description: `Katalog dan harga ${nama} DJSport.` };
+  const title = `${hasil.category.name} — DJSport`;
+  const description = `Katalog dan harga ${nama} DJSport.`;
+  // Thumbnail saat link dibagikan (WA, FB): banner kategori yang sama dengan di halaman.
+  // Sub-kategori tanpa banner memakai banner induknya; yang lebar (desktop) lebih dulu.
+  const b = hasil.category.banner;
+  const pb = hasil.parent?.banner;
+  const gambar = b.desktop || b.mobile || pb?.desktop || pb?.mobile || null;
+  const lebar = gambar === b.desktop || gambar === pb?.desktop;
+  const thumb = gambar ? (gambar.includes(".supabase.co/") ? `/_next/image?url=${encodeURIComponent(gambar)}&w=1200&q=75` : gambar) : null;
+  return {
+    title,
+    description,
+    alternates: { canonical: `/kategori/${slug}` },
+    openGraph: {
+      title,
+      description,
+      url: `/kategori/${slug}`,
+      siteName: "DJSport",
+      locale: "id_ID",
+      type: "website",
+      images: thumb ? [{ url: thumb, width: 1200, height: lebar ? 400 : 1200, alt: title, type: "image/jpeg" }] : undefined,
+    },
+    twitter: { card: thumb ? "summary_large_image" : "summary", title, description, images: thumb ? [thumb] : undefined },
+  };
 }
 
 async function Isi({ params }: Pick<PageProps<"/kategori/[slug]">, "params">) {
