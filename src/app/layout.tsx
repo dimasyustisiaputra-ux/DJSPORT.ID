@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { Poppins } from "next/font/google";
 import "./globals.css";
+import { Suspense } from "react";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
+import { PopupPengunjung } from "@/components/popup-pengunjung";
+import { getLeadKonvexaId } from "@/lib/settings";
 
 // Satu font untuk seluruh situs. Poppins tidak punya versi "variable",
 // jadi ketebalan yang dipakai disebutkan satu per satu (800 untuk judul besar).
@@ -19,6 +22,11 @@ export const metadata: Metadata = {
   icons: { icon: "/brand/logo.png" },
 };
 
+/** Pop-up data pengunjung hanya tampil bila landing page Konvexa sudah dipilih di Admin → Pengaturan. */
+async function PopupData() {
+  return (await getLeadKonvexaId()) ? <PopupPengunjung /> : null;
+}
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="id" className={`${poppins.variable} h-full antialiased`}>
@@ -26,6 +34,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <SiteHeader />
         {children}
         <SiteFooter />
+        <Suspense fallback={null}>
+          <PopupData />
+        </Suspense>
       </body>
     </html>
   );

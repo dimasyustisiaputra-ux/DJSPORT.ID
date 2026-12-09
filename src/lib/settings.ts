@@ -19,3 +19,14 @@ async function _getSiteSettings(): Promise<SiteSettings> {
 
 /** Dibungkus cache() React: hanya diambil sekali per permintaan halaman. */
 export const getSiteSettings = cache(_getSiteSettings);
+
+/**
+ * ID landing page Konvexa tujuan form pop-up data pengunjung (Admin → Pengaturan). null = pop-up tidak tampil.
+ * Diambil terpisah dari pengaturan lain: bila kolomnya belum ada di database, situs tetap berjalan (pop-up mati).
+ */
+async function _getLeadKonvexaId(): Promise<string | null> {
+  const { data, error } = await createPublicClient().from("site_settings").select("konvexa_lead_id").eq("id", true).maybeSingle();
+  if (error) return null;
+  return (data as { konvexa_lead_id: string | null } | null)?.konvexa_lead_id || null;
+}
+export const getLeadKonvexaId = cache(_getLeadKonvexaId);

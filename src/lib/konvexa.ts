@@ -94,3 +94,53 @@ export async function kirimPesananKeKonvexa(body: {
     return { ok: false, pesan: "Server pesanan sedang tidak bisa dihubungi. Coba lagi sebentar lagi, atau pesan lewat WhatsApp." };
   }
 }
+
+/* ---------- form data pengunjung (pop-up) -> lead Konvexa ---------- */
+
+export type LeadKonvexa = { id: string; nama: string };
+
+/** Daftar landing page / lead magnet di Konvexa (untuk dipilih di Admin → Pengaturan). null bila Konvexa tidak bisa dihubungi. */
+export async function getKonvexaLeadList(): Promise<LeadKonvexa[] | null> {
+  const k = konfigurasi();
+  if (!k) return null;
+  try {
+    const res = await fetch(`${k.url}/api/djsport/lead`, {
+      headers: { Authorization: `Bearer ${k.token}` },
+      cache: "no-store",
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return (await res.json()) as LeadKonvexa[];
+  } catch (e) {
+    console.error("[konvexa] gagal mengambil daftar lead:", e);
+    return null;
+  }
+}
+
+/**
+ * Kirim data pengunjung ke Konvexa sebagai lead (sama seperti form landing page Konvexa).
+ * ip = IP pengunjung, supaya batas percobaan di Konvexa dihitung per pengunjung.
+ */
+export async function kirimLeadKeKonvexa(
+  leadId: string,
+  body: { nama: string; wa: string; kota: string; pesan?: string; url?: string; utm?: Record<string, string> },
+  ip: string,
+): Promise<{ ok: true } | { ok: false; pesan: string }> {
+  const k = konfigurasi();
+  if (!k) return { ok: false, pesan: "Form belum aktif." };
+  try {
+    const res = await fetch(`${k.url}/api/djsport/lead/${encodeURIComponent(leadId)}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${k.token}`, "Content-Type": "application/json", "X-Pengunjung-IP": ip },
+      body: JSON.stringify(body),
+      cache: "no-store",
+      signal: AbortSignal.timeout(10000),
+    });
+    const data = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
+    if (!res.ok) return { ok: false, pesan: data.error || data.message || "Data belum terkirim. Coba lagi." };
+    return { ok: true };
+  } catch (e) {
+    console.error("[konvexa] gagal mengirim lead:", e);
+    return { ok: false, pesan: "Koneksi bermasalah. Coba lagi sebentar lagi." };
+  }
+}
