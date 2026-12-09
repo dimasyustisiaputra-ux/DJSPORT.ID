@@ -95,7 +95,7 @@ export async function kirimPesananKeKonvexa(body: {
   }
 }
 
-/* ---------- form data pengunjung (pop-up) -> lead Konvexa ---------- */
+/* ---------- pop-up landing page Konvexa (data pengunjung) ---------- */
 
 export type LeadKonvexa = { id: string; nama: string };
 
@@ -117,30 +117,8 @@ export async function getKonvexaLeadList(): Promise<LeadKonvexa[] | null> {
   }
 }
 
-/**
- * Kirim data pengunjung ke Konvexa sebagai lead (sama seperti form landing page Konvexa).
- * ip = IP pengunjung, supaya batas percobaan di Konvexa dihitung per pengunjung.
- */
-export async function kirimLeadKeKonvexa(
-  leadId: string,
-  body: { nama: string; wa: string; kota: string; pesan?: string; url?: string; utm?: Record<string, string> },
-  ip: string,
-): Promise<{ ok: true } | { ok: false; pesan: string }> {
-  const k = konfigurasi();
-  if (!k) return { ok: false, pesan: "Form belum aktif." };
-  try {
-    const res = await fetch(`${k.url}/api/djsport/lead/${encodeURIComponent(leadId)}`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${k.token}`, "Content-Type": "application/json", "X-Pengunjung-IP": ip },
-      body: JSON.stringify(body),
-      cache: "no-store",
-      signal: AbortSignal.timeout(10000),
-    });
-    const data = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
-    if (!res.ok) return { ok: false, pesan: data.error || data.message || "Data belum terkirim. Coba lagi." };
-    return { ok: true };
-  } catch (e) {
-    console.error("[konvexa] gagal mengirim lead:", e);
-    return { ok: false, pesan: "Koneksi bermasalah. Coba lagi sebentar lagi." };
-  }
+/** Alamat landing page Konvexa untuk pop-up djsport.id (?embed=1: tanpa WhatsApp, kirim sinyal selesai). null bila KONVEXA_URL belum diatur. */
+export function alamatLandingKonvexa(leadId: string): string | null {
+  const url = (process.env.KONVEXA_URL || "").replace(/\/+$/, "");
+  return url ? `${url}/l/${encodeURIComponent(leadId)}?embed=1` : null;
 }

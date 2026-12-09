@@ -12,7 +12,7 @@ export function LeadForm({ aktif, daftar }: { aktif: string | null; daftar: { id
     <form action={action} className="space-y-4 rounded-xl border border-line bg-white p-5">
       <Notice state={state} />
       <label className="block">
-        <span className="mb-1 block text-sm font-medium">Kirim data pengunjung ke landing page Konvexa</span>
+        <span className="mb-1 block text-sm font-medium">Landing page Konvexa di pop-up</span>
         {daftar ? (
           <select name="konvexa_lead_id" defaultValue={aktif ?? ""} className={inputClass}>
             <option value="">— Nonaktif (pop-up tidak tampil) —</option>
@@ -30,8 +30,9 @@ export function LeadForm({ aktif, daftar }: { aktif: string | null; daftar: { id
           </>
         )}
         <span className="mt-1 block text-xs text-muted">
-          Bila dipilih, setiap pengunjung djsport.id wajib mengisi nama, nomor WhatsApp, dan kota sebelum melihat pricelist. Datanya masuk ke
-          Inbox Konvexa sebagai lead dari landing page ini. Pengunjung yang sudah mengisi tidak ditanya lagi.
+          Bila dipilih, landing page ini tampil sebagai pop-up wajib saat djsport.id dibuka. Pengunjung mengisi form di landing itu (tanpa
+          dialihkan ke WhatsApp), datanya masuk ke Inbox Konvexa, lalu pop-up tertutup dan pricelist terbuka. Pengunjung yang sudah mengisi tidak
+          ditanya lagi. Tampilan & isi form diatur di Konvexa.
         </span>
       </label>
       <button disabled={pending} className="brand-gradient rounded-md px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-60">

@@ -22,7 +22,7 @@ export default async function PengaturanPage() {
       <SettingsForm nomor={data?.whatsapp_number ?? null} greeting={data?.whatsapp_greeting ?? ""} />
 
       <h2 className="mb-1 mt-10 font-display text-xl font-bold uppercase">Form data pengunjung</h2>
-      <p className="mb-4 text-sm text-muted">Pop-up isi data saat website dibuka; datanya masuk ke Konvexa.</p>
+      <p className="mb-4 text-sm text-muted">Pop-up landing page Konvexa saat website dibuka; data pengunjung masuk ke Konvexa.</p>
       <LeadForm aktif={(lead.data as { konvexa_lead_id: string | null } | null)?.konvexa_lead_id ?? null} daftar={daftar} />
     </div>
   );
