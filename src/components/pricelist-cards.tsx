@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { ProductCard } from "@/lib/catalog";
 import { rupiah } from "@/lib/format";
 import { linkWhatsApp, type SiteSettings } from "@/lib/whatsapp";
+import { EstimasiSelesai } from "@/components/estimasi-selesai";
 
 /**
  * Tampilan "pricelist": produk sebagai kartu harga, masing-masing dengan tombol Hubungi Sales (WhatsApp).
@@ -83,6 +84,7 @@ export function PricelistCards({
       <div className="mx-auto max-w-3xl">
         <h1 className="sr-only">{title}</h1>
         <BannerKategori title={title} banner={banner} />
+        <EstimasiSelesai />
 
         {subKategori.length > 0 && (
           // HP: satu baris, lebar tombol dibagi sesuai panjang tulisan (teks panjang turun 2 baris); bila tombol terlalu banyak bisa digeser.
