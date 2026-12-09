@@ -4,12 +4,22 @@ import { usePathname } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
 
 /**
- * Pop-up wajib saat djsport.id dibuka: berisi landing page Konvexa (dipilih di Admin → Pengaturan),
+ * Pop-up wajib untuk pengunjung DARI IKLAN: berisi landing page Konvexa (dipilih di Admin → Pengaturan),
  * dibuka dengan ?embed=1. Setelah pengunjung mengirim form, landing mengirim sinyal
  * postMessage {type:"konvexa-lead", status:"terkirim"} lalu pop-up ditutup. Sudah mengisi = diingat di browser.
  * (Lihat public/lead.html di repo KONVEXA.)
+ *
+ * Pengunjung organik tidak melihat pop-up. "Dari iklan" = link membawa ?iklan=1 (link djsport.id/iklan, lihat
+ * next.config.ts) atau utm_medium=paid/cpc/ads/iklan. Penanda diingat di browser, jadi pop-up tetap muncul
+ * di halaman lain sampai form diisi.
  */
 const KUNCI = "djs_data_pengunjung";
+const KUNCI_IKLAN = "djs_dari_iklan";
+
+function urlDariIklan() {
+  const q = new URLSearchParams(window.location.search);
+  return q.get("iklan") === "1" || /^(paid|cpc|ads|iklan)$/i.test(q.get("utm_medium") || "");
+}
 
 // Status "sudah mengisi" dibaca dari localStorage tanpa setState di effect.
 // Di server (dan saat hidrasi awal) dianggap sudah mengisi, jadi pop-up baru muncul setelah halaman tampil.
@@ -18,9 +28,11 @@ function langganan(cb: () => void) {
   pendengar.add(cb);
   return () => pendengar.delete(cb);
 }
-function sudahMengisi() {
+/** true = pop-up tidak perlu tampil (sudah mengisi, atau bukan pengunjung dari iklan) */
+function tidakPerlu() {
   try {
-    return localStorage.getItem(KUNCI) !== null;
+    if (localStorage.getItem(KUNCI) !== null) return true;
+    return !(urlDariIklan() || localStorage.getItem(KUNCI_IKLAN) !== null);
   } catch {
     return true; // penyimpanan diblokir: jangan kunci pengunjung
   }
@@ -45,13 +57,19 @@ function alamatLanding(src: string) {
 
 export function PopupPengunjung({ src }: { src: string }) {
   const pathname = usePathname();
-  const sudah = useSyncExternalStore(langganan, sudahMengisi, () => true);
+  const sudah = useSyncExternalStore(langganan, tidakPerlu, () => true);
   const halamanBebas = pathname.startsWith("/admin") || pathname.startsWith("/masuk");
   const buka = !sudah && !halamanBebas;
   const asal = new URL(src).origin;
 
   useEffect(() => {
     if (!buka) return;
+    // ingat bahwa pengunjung ini datang dari iklan (pop-up tetap muncul setelah pindah halaman)
+    try {
+      localStorage.setItem(KUNCI_IKLAN, "1");
+    } catch {
+      // abaikan
+    }
     // kunci gulir halaman selama pop-up terbuka
     const lama = document.body.style.overflow;
     document.body.style.overflow = "hidden";
