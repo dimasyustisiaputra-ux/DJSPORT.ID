@@ -18,6 +18,6 @@
 	},
 	// Nilai publik. Rahasia (KONVEXA_TOKEN, TURNSTILE_SECRET_KEY) diisi di dashboard Worker → Settings → Variables and Secrets.
 	"vars": {
-		"KONVEXA_URL": "https://konvexa.id"
+		"KONVEXA_URL": "https://konvexa.djsport.id"
 	}
 }
