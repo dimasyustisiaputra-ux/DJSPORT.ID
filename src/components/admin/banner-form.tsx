@@ -3,13 +3,15 @@
 import { useActionState, useState } from "react";
 import { simpanBanner } from "@/app/admin/banner/actions";
 import { createClient } from "@/lib/supabase/client";
+import { kompresFoto, FOTO_BANNER } from "@/lib/kompres-foto";
 import { BannerSlide } from "@/components/hero-slider";
 import { inputClass, Notice } from "@/components/admin/product-form";
 import type { Banner } from "@/lib/catalog";
 
 export type BannerValues = Banner & { is_active: boolean; starts_at: string | null; ends_at: string | null };
 
-const MAKS_MB = 5;
+// batas file asli; sebelum diunggah foto otomatis diperkecil (lihat kompresFoto)
+const MAKS_MB = 20;
 
 /** ISO UTC -> "YYYY-MM-DDTHH:mm" dalam WIB untuk input datetime-local */
 function isoKeWib(iso: string | null) {
@@ -41,18 +43,24 @@ export function GambarInput({
   value: string | null;
   onChange: (url: string | null) => void;
 }) {
-  const [status, setStatus] = useState<{ busy?: boolean; error?: string }>({});
+  const [status, setStatus] = useState<{ busy?: string; error?: string }>({});
 
   async function pilih(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
     if (file.size > MAKS_MB * 1024 * 1024) return setStatus({ error: `Ukuran file lebih dari ${MAKS_MB} MB.` });
-    setStatus({ busy: true });
+    setStatus({ busy: "Memproses foto…" });
+    let foto;
+    try {
+      foto = await kompresFoto(file, FOTO_BANNER);
+    } catch (err) {
+      return setStatus({ error: err instanceof Error ? err.message : "Foto gagal diproses." });
+    }
+    setStatus({ busy: "Mengunggah…" });
     const supabase = createClient();
-    const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
-    const path = `${crypto.randomUUID()}.${ext}`;
-    const { error } = await supabase.storage.from("banners").upload(path, file, { contentType: file.type, cacheControl: "31536000" });
+    const path = `${crypto.randomUUID()}.${foto.ext}`;
+    const { error } = await supabase.storage.from("banners").upload(path, foto.file, { contentType: foto.contentType, cacheControl: "31536000" });
     if (error) return setStatus({ error: `Gagal mengunggah: ${error.message}` });
     onChange(supabase.storage.from("banners").getPublicUrl(path).data.publicUrl);
     setStatus({});
@@ -68,8 +76,8 @@ export function GambarInput({
       )}
       <div className="flex flex-wrap items-center gap-2">
         <label className="cursor-pointer rounded-md bg-brand-ink px-3 py-2 text-sm font-semibold text-white">
-          {status.busy ? "Mengunggah…" : value ? "Ganti gambar" : "Pilih gambar"}
-          <input type="file" accept="image/jpeg,image/png,image/webp" onChange={pilih} disabled={status.busy} className="sr-only" />
+          {status.busy ? status.busy : value ? "Ganti gambar" : "Pilih gambar"}
+          <input type="file" accept="image/jpeg,image/png,image/webp" onChange={pilih} disabled={!!status.busy} className="sr-only" />
         </label>
         {value && (
           <button type="button" onClick={() => onChange(null)} className="rounded-md px-3 py-2 text-sm text-red-600 hover:bg-red-50">

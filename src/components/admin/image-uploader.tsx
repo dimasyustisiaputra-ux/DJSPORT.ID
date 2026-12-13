@@ -3,16 +3,18 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { kompresFoto, FOTO_PRODUK } from "@/lib/kompres-foto";
 import { catatFoto } from "@/app/admin/produk/actions";
 import { inputClass } from "@/components/admin/product-form";
 
-const MAKS_MB = 5;
+// batas file asli; sebelum diunggah foto otomatis diperkecil (lihat kompresFoto)
+const MAKS_MB = 20;
 
 export function ImageUploader({ productId, colors }: { productId: string; colors: string[] }) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const [color, setColor] = useState("");
-  const [status, setStatus] = useState<{ busy?: boolean; error?: string; ok?: string }>({});
+  const [status, setStatus] = useState<{ busy?: string; error?: string; ok?: string }>({});
 
   async function upload() {
     const files = Array.from(fileRef.current?.files ?? []);
@@ -20,15 +22,23 @@ export function ImageUploader({ productId, colors }: { productId: string; colors
     const terlaluBesar = files.find((f) => f.size > MAKS_MB * 1024 * 1024);
     if (terlaluBesar) return setStatus({ error: `${terlaluBesar.name} lebih dari ${MAKS_MB} MB.` });
 
-    setStatus({ busy: true });
+    setStatus({ busy: "Memproses foto…" });
     const supabase = createClient();
     const hasil: { url: string; color_name: string | null }[] = [];
-    for (const file of files) {
-      const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
-      const path = `${productId}/${crypto.randomUUID()}.${ext}`;
+    for (const [i, file] of files.entries()) {
+      const ke = files.length > 1 ? ` (${i + 1}/${files.length})` : "";
+      setStatus({ busy: `Memproses foto…${ke}` });
+      let foto;
+      try {
+        foto = await kompresFoto(file, FOTO_PRODUK);
+      } catch (err) {
+        return setStatus({ error: err instanceof Error ? err.message : `${file.name} gagal diproses.` });
+      }
+      setStatus({ busy: `Mengunggah…${ke}` });
+      const path = `${productId}/${crypto.randomUUID()}.${foto.ext}`;
       const { error } = await supabase.storage
         .from("product-images")
-        .upload(path, file, { contentType: file.type, cacheControl: "31536000" });
+        .upload(path, foto.file, { contentType: foto.contentType, cacheControl: "31536000" });
       if (error) return setStatus({ error: `Gagal mengunggah ${file.name}: ${error.message}` });
       const { data } = supabase.storage.from("product-images").getPublicUrl(path);
       hasil.push({ url: data.publicUrl, color_name: color || null });
@@ -60,14 +70,14 @@ export function ImageUploader({ productId, colors }: { productId: string; colors
           ))}
         </select>
       </div>
-      <p className="text-xs text-muted">JPG, PNG, atau WEBP, maksimal {MAKS_MB} MB per foto. Disarankan rasio 4:5 (misal 1200×1500).</p>
+      <p className="text-xs text-muted">JPG, PNG, atau WEBP, maksimal {MAKS_MB} MB per foto (otomatis diperkecil sebelum diunggah). Disarankan rasio 4:5 (misal 1200×1500).</p>
       <button
         type="button"
         onClick={upload}
-        disabled={status.busy}
+        disabled={!!status.busy}
         className="rounded-md bg-brand-ink px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
       >
-        {status.busy ? "Mengunggah…" : "Unggah"}
+        {status.busy ? status.busy : "Unggah"}
       </button>
     </div>
   );
