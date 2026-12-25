@@ -2,70 +2,107 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { ProductDetail } from "@/lib/catalog";
 import { rentangHarga, rupiah } from "@/lib/format";
 import { linkWhatsApp, type SiteSettings } from "@/lib/whatsapp";
 import { tambahKeKeranjang } from "@/lib/cart";
 import type { Addon } from "@/lib/addons";
 
-const gridAddon = "grid grid-cols-3 gap-2.5 sm:grid-cols-4 lg:grid-cols-5";
+type ItemAddon = { id: string; name: string; price: number; image_url: string | null };
 
-/** Kotak bergambar untuk add-on maupun jenis di dalamnya. `terbuka` diisi bila kotak ini membuka daftar jenis. */
-function KartuAddon({
-  nama,
-  gambar,
-  harga,
-  keterangan,
-  aktif,
-  terbuka,
-  onClick,
-}: {
-  nama: string;
-  gambar: string | null;
-  harga: string;
-  keterangan?: string;
-  aktif: boolean;
-  terbuka?: boolean;
-  onClick: () => void;
-}) {
-  const grup = terbuka !== undefined;
+/** Satu baris add-on: 3 kotak terlihat, sisanya digeser dengan tombol panah (atau diusap di HP). */
+function BarisAddon({ judul, items, satu, aktif, onPilih }: { judul?: string; items: ItemAddon[]; satu?: boolean; aktif: (id: string) => boolean; onPilih: (id: string) => void }) {
+  const rel = useRef<HTMLDivElement>(null);
+  const [ujung, setUjung] = useState({ kiri: true, kanan: false });
+  function cekUjung() {
+    const el = rel.current;
+    if (el) setUjung({ kiri: el.scrollLeft <= 4, kanan: el.scrollLeft + el.clientWidth >= el.scrollWidth - 4 });
+  }
+  function geser(arah: -1 | 1) {
+    const el = rel.current;
+    el?.scrollBy({ left: arah * el.clientWidth, behavior: "smooth" });
+  }
+  const terpilih = satu && items.find((o) => aktif(o.id));
+  const panah = "absolute top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-white text-brand-ink shadow-md hover:border-brand-ink";
+
   return (
-    <button type="button" onClick={onClick} aria-pressed={grup ? undefined : aktif} aria-expanded={terbuka} className="group flex flex-col text-left">
-      <span
-        className={`relative block aspect-square w-full overflow-hidden rounded-lg border-2 bg-brand-paper transition ${
-          aktif ? "border-brand-orange ring-2 ring-brand-orange/30" : terbuka ? "border-brand-ink" : "border-line group-hover:border-brand-ink/40"
-        }`}
-      >
-        {gambar ? (
-          <Image src={gambar} alt="" fill sizes="(min-width: 1024px) 110px, 30vw" className="object-cover" />
-        ) : (
-          <span className="brand-gradient absolute inset-0 opacity-80" />
-        )}
-        {(aktif || !grup) && (
-          <span
-            className={`absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full border-2 shadow ${
-              aktif ? "border-brand-orange bg-brand-orange text-white" : "border-white bg-white/80 text-transparent"
-            }`}
-            aria-hidden
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M5 12.5l4.5 4.5L19 7.5" />
-            </svg>
-          </span>
-        )}
-      </span>
-      <span className="mt-1.5 block text-xs font-semibold leading-tight">{nama}</span>
-      {keterangan && (
-        <span className="mt-0.5 flex items-center gap-1 text-xs leading-tight text-muted">
-          {keterangan}
-          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 ${terbuka ? "rotate-180" : ""}`} aria-hidden>
-            <path d="M5 9l7 7 7-7" />
-          </svg>
-        </span>
+    <div>
+      {judul && (
+        <p className="mb-2 text-sm font-medium">
+          {judul}
+          {terpilih && <span className="font-semibold">: {terpilih.name}</span>}
+        </p>
       )}
-      <span className="block text-xs font-semibold text-brand-orange">{harga}</span>
-    </button>
+      <div className="relative">
+        <div
+          ref={rel}
+          onScroll={cekUjung}
+          className="-m-1 flex snap-x snap-mandatory scroll-px-1 gap-2.5 overflow-x-auto p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {items.map((o) => {
+            const dipilih = aktif(o.id);
+            return (
+              <button
+                key={o.id}
+                type="button"
+                onClick={() => onPilih(o.id)}
+                aria-pressed={dipilih}
+                className="group flex w-[calc((100%-1.25rem)/3)] shrink-0 snap-start flex-col text-left"
+              >
+                <span
+                  className={`relative block aspect-square w-full overflow-hidden rounded-lg border-2 bg-brand-paper transition ${
+                    dipilih ? "border-brand-orange ring-2 ring-brand-orange/30" : "border-line group-hover:border-brand-ink/40"
+                  }`}
+                >
+                  {o.image_url ? (
+                    <Image src={o.image_url} alt="" fill sizes="(min-width: 768px) 180px, 32vw" className="object-cover" />
+                  ) : (
+                    <span className="brand-gradient absolute inset-0 opacity-80" />
+                  )}
+                  <span
+                    className={`absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full border-2 shadow ${
+                      dipilih ? "border-brand-orange bg-brand-orange text-white" : "border-white bg-white/80 text-transparent"
+                    }`}
+                    aria-hidden
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M5 12.5l4.5 4.5L19 7.5" />
+                    </svg>
+                  </span>
+                </span>
+                <span className="mt-1.5 block text-xs font-semibold leading-tight">{o.name}</span>
+                <span className="block text-xs font-semibold text-brand-orange">+{rupiah(o.price)}</span>
+              </button>
+            );
+          })}
+        </div>
+        {items.length > 3 && (
+          // Lapisan setinggi gambar (kotak pertama) supaya panah berada di tengah gambar, bukan di tengah teks
+          <div className="pointer-events-none absolute inset-x-0 top-0">
+            <div className="aspect-square w-[calc((100%-1.25rem)/3)]" />
+            {!ujung.kiri && (
+              <button type="button" onClick={() => geser(-1)} aria-label={`Pilihan ${judul ?? "add-on"} sebelumnya`} className={`${panah} pointer-events-auto -left-2 sm:-left-4`}>
+                <Panah arah="kiri" />
+              </button>
+            )}
+            {!ujung.kanan && (
+              <button type="button" onClick={() => geser(1)} aria-label={`Pilihan ${judul ?? "add-on"} berikutnya`} className={`${panah} pointer-events-auto -right-2 sm:-right-4`}>
+                <Panah arah="kanan" />
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Panah({ arah }: { arah: "kiri" | "kanan" }) {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d={arah === "kiri" ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"} />
+    </svg>
   );
 }
 
@@ -80,8 +117,8 @@ export function ProductView({ product, settings, addons = [] }: { product: Produ
   const [disalin, setDisalin] = useState(false);
   // Add-on terpilih: id add-on -> id jenisnya ("" bila add-on tanpa jenis). Satu jenis per add-on.
   const [addonDipilih, setAddonDipilih] = useState<Record<string, string>>({});
-  const [addonTerbuka, setAddonTerbuka] = useState<string | null>(null);
-  const grupTerbuka = addons.find((a) => a.id === addonTerbuka && a.pilihan.length);
+  const addonBerjenis = addons.filter((a) => a.pilihan.length);
+  const addonBiasa = addons.filter((a) => !a.pilihan.length);
   const addonTerpilih = addons
     .filter((a) => a.id in addonDipilih)
     .map((a) => {
@@ -215,8 +252,8 @@ export function ProductView({ product, settings, addons = [] }: { product: Produ
         )}
       </div>
 
-      {/* Info & pilihan */}
-      <div>
+      {/* Info & pilihan (min-w-0: slider add-on tidak boleh melebarkan halaman di HP) */}
+      <div className="min-w-0">
         {product.category && (
           <p className="font-display text-sm font-semibold uppercase tracking-[0.2em] text-brand-orange">{product.category.name}</p>
         )}
@@ -353,51 +390,26 @@ export function ProductView({ product, settings, addons = [] }: { product: Produ
           <div className="mt-8 border-t border-line pt-6">
             <h2 className="mb-1 font-display text-lg font-bold uppercase">Add On</h2>
             <p className="mb-3 text-xs text-muted">Klik untuk menambahkan ke pesanan. Harga otomatis bertambah.</p>
-            <div className={gridAddon}>
-              {addons.map((a) => {
-                const jenis = a.pilihan.find((o) => o.id === addonDipilih[a.id]);
-                const hargaJenis = a.pilihan.map((o) => o.price);
-                const termurah = Math.min(...hargaJenis);
-                return (
-                  <KartuAddon
-                    key={a.id}
-                    nama={a.name}
-                    gambar={jenis?.image_url ?? a.image_url ?? a.pilihan[0]?.image_url ?? null}
-                    harga={
-                      jenis || !a.pilihan.length
-                        ? `+${rupiah((jenis ?? a).price)}`
-                        : `${termurah === Math.max(...hargaJenis) ? "" : "Mulai "}+${rupiah(termurah)}`
-                    }
-                    keterangan={a.pilihan.length ? (jenis?.name ?? `${a.pilihan.length} pilihan`) : undefined}
-                    aktif={a.id in addonDipilih}
-                    terbuka={a.pilihan.length ? addonTerbuka === a.id : undefined}
-                    onClick={() => (a.pilihan.length ? setAddonTerbuka((t) => (t === a.id ? null : a.id)) : toggleAddon(a.id))}
-                  />
-                );
-              })}
+            <div className="space-y-6">
+              {addonBerjenis.map((a) => (
+                <BarisAddon
+                  key={a.id}
+                  judul={a.name}
+                  satu
+                  items={a.pilihan.map((o) => ({ ...o, image_url: o.image_url ?? a.image_url }))}
+                  aktif={(id) => addonDipilih[a.id] === id}
+                  onPilih={(id) => toggleAddon(a.id, id)}
+                />
+              ))}
+              {addonBiasa.length > 0 && (
+                <BarisAddon
+                  judul={addonBerjenis.length ? "Tambahan lain" : undefined}
+                  items={addonBiasa}
+                  aktif={(id) => id in addonDipilih}
+                  onPilih={(id) => toggleAddon(id)}
+                />
+              )}
             </div>
-            {grupTerbuka && (
-              <div className="mt-4 rounded-xl border border-line bg-brand-paper p-3 sm:p-4">
-                <div className="mb-3 flex items-center justify-between gap-3">
-                  <p className="text-sm font-semibold">Pilih jenis {grupTerbuka.name}</p>
-                  <button type="button" onClick={() => setAddonTerbuka(null)} className="shrink-0 rounded-md px-2 py-1 text-xs font-semibold text-muted hover:text-brand-ink">
-                    Tutup
-                  </button>
-                </div>
-                <div className={gridAddon}>
-                  {grupTerbuka.pilihan.map((o) => (
-                    <KartuAddon
-                      key={o.id}
-                      nama={o.name}
-                      gambar={o.image_url}
-                      harga={`+${rupiah(o.price)}`}
-                      aktif={addonDipilih[grupTerbuka.id] === o.id}
-                      onClick={() => toggleAddon(grupTerbuka.id, o.id)}
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
         )}
       </div>
