@@ -62,7 +62,8 @@ function GambarAddon({ src, filter }: { src: string; filter?: string }) {
       alt=""
       fill
       sizes="(min-width: 768px) 112px, 25vw"
-      className="object-cover"
+      // Latar putih gambar template menyatu dengan latar abu-abu kotaknya
+      className={`object-cover ${template ? "mix-blend-multiply" : ""}`}
       style={filter && template ? { filter } : undefined}
       onLoad={(e) => {
         const p = bacaPiksel(e.currentTarget, 64, 64);
@@ -118,8 +119,8 @@ function BarisAddon({ judul, items, satu, filter, aktif, onPilih }: { judul?: st
                 className="group flex w-[calc((100%-1.5rem)/4)] shrink-0 snap-start flex-col text-left"
               >
                 <span
-                  className={`relative block aspect-square w-full overflow-hidden rounded-lg border-2 bg-brand-paper transition ${
-                    dipilih ? "border-brand-orange ring-2 ring-brand-orange/30" : "border-line group-hover:border-brand-ink/40"
+                  className={`relative isolate block aspect-square w-full overflow-hidden rounded-lg border bg-linear-to-b from-[#e6e7e9] to-[#d3d5d8] transition ${
+                    dipilih ? "border-white ring-2 ring-brand-ink" : "border-black/15 group-hover:border-brand-ink/50"
                   }`}
                 >
                   {o.image_url ? (
@@ -127,21 +128,11 @@ function BarisAddon({ judul, items, satu, filter, aktif, onPilih }: { judul?: st
                   ) : (
                     <span className="brand-gradient absolute inset-0 opacity-80" />
                   )}
-                  <span
-                    className={`absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full border-2 shadow ${
-                      dipilih ? "border-brand-orange bg-brand-orange text-white" : "border-white bg-white/80 text-transparent"
-                    }`}
-                    aria-hidden
-                  >
-                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M5 12.5l4.5 4.5L19 7.5" />
-                    </svg>
-                  </span>
-                  <span className="absolute inset-x-0 bottom-0.5 text-center text-[11px] font-bold leading-tight text-brand-orange">
+                  <span className="absolute inset-x-1 bottom-1 rounded-full bg-black py-[3px] text-center text-[10px] font-semibold leading-none text-white md:inset-x-2 md:bottom-2 md:py-1 md:text-[11px]">
                     {hargaAddon(o.price)}
                   </span>
                 </span>
-                <span className="mt-0.5 block w-full text-center text-[10px] font-medium leading-tight tracking-tighter md:mt-1 md:text-[11px] md:tracking-normal">{o.name}</span>
+                <span className={`mt-1 block w-full text-center text-[10px] leading-tight ${dipilih ? "font-semibold" : "font-medium"} tracking-tighter md:text-[11px] md:tracking-normal`}>{o.name}</span>
               </button>
             );
           })}
