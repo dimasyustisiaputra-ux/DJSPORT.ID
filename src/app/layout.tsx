@@ -20,7 +20,6 @@ export const metadata: Metadata = {
   openGraph: { siteName: "DJSport", locale: "id_ID", type: "website" },
   title: "DJSport — Perlengkapan Olahraga",
   description: "Katalog dan pricelist perlengkapan olahraga DJSport. Hubungi tim sales kami via WhatsApp untuk pemesanan.",
-  icons: { icon: "/brand/logo.png" },
 };
 
 /** Pop-up landing page Konvexa: hanya tampil bila landing sudah dipilih di Admin → Pengaturan. */
