@@ -72,6 +72,9 @@ function GambarAddon({ src, filter }: { src: string; filter?: string }) {
   );
 }
 
+/** Jumlah kotak add-on yang terlihat dalam satu baris; selebihnya digeser. */
+const KOTAK_TERLIHAT = 4;
+
 type ItemAddon = { id: string; name: string; price: number; image_url: string | null };
 
 /** Satu baris add-on: 4 kotak terlihat, sisanya digeser dengan tombol panah (atau diusap di HP). */
@@ -143,7 +146,7 @@ function BarisAddon({ judul, items, satu, filter, aktif, onPilih }: { judul?: st
             );
           })}
         </div>
-        {items.length > 4 && (
+        {items.length > KOTAK_TERLIHAT && (
           // Lapisan setinggi gambar (kotak pertama) supaya panah berada di tengah gambar, bukan di tengah teks
           <div className="pointer-events-none absolute inset-x-0 top-0">
             <div className="aspect-square w-[calc((100%-1.5rem)/4)]" />
@@ -187,8 +190,15 @@ export function ProductView({ product, settings, addons = [] }: { product: Produ
   const idFilter = `mockup-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const [palet, setPalet] = useState<PaletMockup | null>(null);
   const filterAddon = palet ? `url(#${idFilter})` : undefined;
-  const addonBerjenis = addons.filter((a) => a.pilihan.length);
-  const addonBiasa = addons.filter((a) => !a.pilihan.length);
+  // Add-on berpilihan banyak (mis. Krah) punya baris sendiri; sisanya digabung di baris "Tambahan lain"
+  const addonBerjenis = addons.filter((a) => a.pilihan.length > KOTAK_TERLIHAT);
+  const addonLain = addons
+    .filter((a) => a.pilihan.length <= KOTAK_TERLIHAT)
+    .flatMap((a) =>
+      a.pilihan.length
+        ? a.pilihan.map((o) => ({ ...o, name: `${a.name} ${o.name}`, image_url: o.image_url ?? a.image_url, addonId: a.id, jenis: o.id }))
+        : [{ id: a.id, name: a.name, price: a.price, image_url: a.image_url, addonId: a.id, jenis: "" }],
+    );
   const addonTerpilih = addons
     .filter((a) => a.id in addonDipilih)
     .map((a) => {
@@ -197,7 +207,7 @@ export function ProductView({ product, settings, addons = [] }: { product: Produ
     });
   const tambahan = addonTerpilih.reduce((t, a) => t + a.price, 0);
   /** Klik jenis lain = ganti; klik jenis yang sama = batal. */
-  function toggleAddon(id: string, jenis = "") {
+  function toggleAddon(id: string, jenis: string) {
     setAddonDipilih((d) => {
       const { [id]: lama, ...sisa } = d;
       return lama === jenis ? sisa : { ...sisa, [id]: jenis };
@@ -429,13 +439,16 @@ export function ProductView({ product, settings, addons = [] }: { product: Produ
                   onPilih={(id) => toggleAddon(a.id, id)}
                 />
               ))}
-              {addonBiasa.length > 0 && (
+              {addonLain.length > 0 && (
                 <BarisAddon
                   judul={addonBerjenis.length ? "Tambahan lain" : undefined}
-                  items={addonBiasa}
+                  items={addonLain}
                   filter={filterAddon}
-                  aktif={(id) => id in addonDipilih}
-                  onPilih={(id) => toggleAddon(id)}
+                  aktif={(id) => addonLain.some((o) => o.id === id && addonDipilih[o.addonId] === o.jenis)}
+                  onPilih={(id) => {
+                    const o = addonLain.find((x) => x.id === id);
+                    if (o) toggleAddon(o.addonId, o.jenis);
+                  }}
                 />
               )}
             </div>
