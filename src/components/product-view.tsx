@@ -24,12 +24,13 @@ function BarisAddon({ judul, items, satu, aktif, onPilih }: { judul?: string; it
     el?.scrollBy({ left: arah * el.clientWidth, behavior: "smooth" });
   }
   const terpilih = satu && items.find((o) => aktif(o.id));
-  const panah = "absolute top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-white text-brand-ink shadow-md hover:border-brand-ink";
+  const panah = "absolute top-1/2 z-10 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-white text-brand-ink shadow-md hover:border-brand-ink";
 
   return (
-    <div>
+    // lebar dibatasi supaya kotak tetap kecil dan bagian add-on padat
+    <div className="max-w-72">
       {judul && (
-        <p className="mb-2 text-sm font-medium">
+        <p className="mb-1 text-xs font-medium">
           {judul}
           {terpilih && <span className="font-semibold">: {terpilih.name}</span>}
         </p>
@@ -38,7 +39,7 @@ function BarisAddon({ judul, items, satu, aktif, onPilih }: { judul?: string; it
         <div
           ref={rel}
           onScroll={cekUjung}
-          className="-m-1 flex snap-x snap-mandatory scroll-px-1 gap-2.5 overflow-x-auto p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="-m-1 flex snap-x snap-mandatory scroll-px-1 gap-2 overflow-x-auto p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {items.map((o) => {
             const dipilih = aktif(o.id);
@@ -48,7 +49,7 @@ function BarisAddon({ judul, items, satu, aktif, onPilih }: { judul?: string; it
                 type="button"
                 onClick={() => onPilih(o.id)}
                 aria-pressed={dipilih}
-                className="group flex w-[calc((100%-1.25rem)/3)] shrink-0 snap-start flex-col text-left"
+                className="group flex w-[calc((100%-1rem)/3)] shrink-0 snap-start flex-col text-left"
               >
                 <span
                   className={`relative block aspect-square w-full overflow-hidden rounded-lg border-2 bg-brand-paper transition ${
@@ -56,23 +57,25 @@ function BarisAddon({ judul, items, satu, aktif, onPilih }: { judul?: string; it
                   }`}
                 >
                   {o.image_url ? (
-                    <Image src={o.image_url} alt="" fill sizes="(min-width: 768px) 180px, 32vw" className="object-cover" />
+                    <Image src={o.image_url} alt="" fill sizes="96px" className="object-cover" />
                   ) : (
                     <span className="brand-gradient absolute inset-0 opacity-80" />
                   )}
                   <span
-                    className={`absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full border-2 shadow ${
+                    className={`absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full border-2 shadow ${
                       dipilih ? "border-brand-orange bg-brand-orange text-white" : "border-white bg-white/80 text-transparent"
                     }`}
                     aria-hidden
                   >
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M5 12.5l4.5 4.5L19 7.5" />
                     </svg>
                   </span>
+                  <span className="absolute inset-x-0 bottom-0 bg-white/90 py-0.5 text-center text-[11px] font-semibold leading-tight text-brand-orange">
+                    +{rupiah(o.price)}
+                  </span>
                 </span>
-                <span className="mt-1.5 block text-xs font-semibold leading-tight">{o.name}</span>
-                <span className="block text-xs font-semibold text-brand-orange">+{rupiah(o.price)}</span>
+                <span className="mt-1 block text-[11px] font-medium leading-tight">{o.name}</span>
               </button>
             );
           })}
@@ -80,14 +83,14 @@ function BarisAddon({ judul, items, satu, aktif, onPilih }: { judul?: string; it
         {items.length > 3 && (
           // Lapisan setinggi gambar (kotak pertama) supaya panah berada di tengah gambar, bukan di tengah teks
           <div className="pointer-events-none absolute inset-x-0 top-0">
-            <div className="aspect-square w-[calc((100%-1.25rem)/3)]" />
+            <div className="aspect-square w-[calc((100%-1rem)/3)]" />
             {!ujung.kiri && (
-              <button type="button" onClick={() => geser(-1)} aria-label={`Pilihan ${judul ?? "add-on"} sebelumnya`} className={`${panah} pointer-events-auto -left-2 sm:-left-4`}>
+              <button type="button" onClick={() => geser(-1)} aria-label={`Pilihan ${judul ?? "add-on"} sebelumnya`} className={`${panah} pointer-events-auto -left-3`}>
                 <Panah arah="kiri" />
               </button>
             )}
             {!ujung.kanan && (
-              <button type="button" onClick={() => geser(1)} aria-label={`Pilihan ${judul ?? "add-on"} berikutnya`} className={`${panah} pointer-events-auto -right-2 sm:-right-4`}>
+              <button type="button" onClick={() => geser(1)} aria-label={`Pilihan ${judul ?? "add-on"} berikutnya`} className={`${panah} pointer-events-auto -right-3`}>
                 <Panah arah="kanan" />
               </button>
             )}
@@ -100,7 +103,7 @@ function BarisAddon({ judul, items, satu, aktif, onPilih }: { judul?: string; it
 
 function Panah({ arah }: { arah: "kiri" | "kanan" }) {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d={arah === "kiri" ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"} />
     </svg>
   );
@@ -387,10 +390,10 @@ export function ProductView({ product, settings, addons = [] }: { product: Produ
         )}
 
         {addons.length > 0 && (
-          <div className="mt-8 border-t border-line pt-6">
-            <h2 className="mb-1 font-display text-lg font-bold uppercase">Add On</h2>
-            <p className="mb-3 text-xs text-muted">Klik untuk menambahkan ke pesanan. Harga otomatis bertambah.</p>
-            <div className="space-y-6">
+          <div className="mt-6 border-t border-line pt-4">
+            <h2 className="font-display text-lg font-bold uppercase">Add On</h2>
+            <p className="mb-2.5 text-xs text-muted">Klik untuk menambahkan ke pesanan. Harga otomatis bertambah.</p>
+            <div className="space-y-3">
               {addonBerjenis.map((a) => (
                 <BarisAddon
                   key={a.id}
