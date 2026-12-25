@@ -2,19 +2,80 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import type { ProductDetail } from "@/lib/catalog";
 import { rentangHarga, rupiah } from "@/lib/format";
 import { linkWhatsApp, type SiteSettings } from "@/lib/whatsapp";
 import { tambahKeKeranjang } from "@/lib/cart";
 import type { Addon } from "@/lib/addons";
+import { gambarTemplate, paletDariFoto, tabelWarna, type PaletMockup } from "@/lib/warna-mockup";
 
 const hargaAddon = (harga: number) => (harga > 0 ? `+${rupiah(harga)}` : "Free");
+
+/** Baca piksel gambar yang sudah tampil (diperkecil). null bila tidak bisa dibaca; warna asli tetap dipakai. */
+function bacaPiksel(img: HTMLImageElement, width: number, height: number) {
+  try {
+    const c = document.createElement("canvas");
+    c.width = width;
+    c.height = height;
+    const ctx = c.getContext("2d", { willReadFrequently: true });
+    if (!ctx || !img.naturalWidth) return null;
+    ctx.drawImage(img, 0, 0, width, height);
+    return ctx.getImageData(0, 0, width, height);
+  } catch {
+    return null;
+  }
+}
+
+/** Filter SVG: abu-abu template -> warna mock up, bagian oranye -> warna aksen. */
+function FilterMockup({ id, palet }: { id: string; palet: PaletMockup }) {
+  const [r, g, b] = tabelWarna(palet);
+  return (
+    <svg width="0" height="0" className="absolute" aria-hidden>
+      <filter id={id} x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+        {/* kanal biru = tingkat abu-abu (oranye terbaca gelap, lalu ditimpa aksen) */}
+        <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 1 0 0  0 0 1 0 0  0 0 1 0 0  0 0 0 1 0" />
+        <feComponentTransfer result="dasar">
+          <feFuncR type="table" tableValues={r} />
+          <feFuncG type="table" tableValues={g} />
+          <feFuncB type="table" tableValues={b} />
+        </feComponentTransfer>
+        {/* merah dikurangi biru = bagian oranye */}
+        <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.3 0 -1.3 0 -0.05" result="topeng" />
+        <feFlood floodColor={`rgb(${palet.aksen.join(",")})`} />
+        <feComposite in2="topeng" operator="in" result="aksen" />
+        <feMerge>
+          <feMergeNode in="dasar" />
+          <feMergeNode in="aksen" />
+        </feMerge>
+      </filter>
+    </svg>
+  );
+}
+
+/** Gambar add-on; diwarnai mengikuti mock up bila memakai gaya template abu-abu. */
+function GambarAddon({ src, filter }: { src: string; filter?: string }) {
+  const [template, setTemplate] = useState(false);
+  return (
+    <Image
+      src={src}
+      alt=""
+      fill
+      sizes="(min-width: 768px) 112px, 25vw"
+      className="object-cover"
+      style={filter && template ? { filter } : undefined}
+      onLoad={(e) => {
+        const p = bacaPiksel(e.currentTarget, 64, 64);
+        if (p) setTemplate(gambarTemplate(p));
+      }}
+    />
+  );
+}
 
 type ItemAddon = { id: string; name: string; price: number; image_url: string | null };
 
 /** Satu baris add-on: 4 kotak terlihat, sisanya digeser dengan tombol panah (atau diusap di HP). */
-function BarisAddon({ judul, items, satu, aktif, onPilih }: { judul?: string; items: ItemAddon[]; satu?: boolean; aktif: (id: string) => boolean; onPilih: (id: string) => void }) {
+function BarisAddon({ judul, items, satu, filter, aktif, onPilih }: { judul?: string; filter?: string; items: ItemAddon[]; satu?: boolean; aktif: (id: string) => boolean; onPilih: (id: string) => void }) {
   const rel = useRef<HTMLDivElement>(null);
   const [ujung, setUjung] = useState({ kiri: true, kanan: false });
   function cekUjung() {
@@ -59,7 +120,7 @@ function BarisAddon({ judul, items, satu, aktif, onPilih }: { judul?: string; it
                   }`}
                 >
                   {o.image_url ? (
-                    <Image src={o.image_url} alt="" fill sizes="(min-width: 768px) 112px, 25vw" className="object-cover" />
+                    <GambarAddon src={o.image_url} filter={filter} />
                   ) : (
                     <span className="brand-gradient absolute inset-0 opacity-80" />
                   )}
@@ -122,6 +183,10 @@ export function ProductView({ product, settings, addons = [] }: { product: Produ
   const [disalin, setDisalin] = useState(false);
   // Add-on terpilih: id add-on -> id jenisnya ("" bila add-on tanpa jenis). Satu jenis per add-on.
   const [addonDipilih, setAddonDipilih] = useState<Record<string, string>>({});
+  // Warna mock up (dari foto pertama) untuk mewarnai gambar add-on
+  const idFilter = `mockup-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  const [palet, setPalet] = useState<PaletMockup | null>(null);
+  const filterAddon = palet ? `url(#${idFilter})` : undefined;
   const addonBerjenis = addons.filter((a) => a.pilihan.length);
   const addonBiasa = addons.filter((a) => !a.pilihan.length);
   const addonTerpilih = addons
@@ -235,7 +300,13 @@ export function ProductView({ product, settings, addons = [] }: { product: Produ
       <div>
         <div className="relative aspect-[4/5] overflow-hidden rounded-xl bg-brand-paper">
           {gambar ? (
-            <Image src={gambar.url} alt={`${product.name}${warna ? ` — ${warna}` : ""}`} fill sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" priority />
+            <Image src={gambar.url} alt={`${product.name}${warna ? ` — ${warna}` : ""}`} fill sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" priority
+              onLoad={(e) => {
+                if (!addons.length || gambar !== foto[0]) return;
+                const p = bacaPiksel(e.currentTarget, 120, 150);
+                if (p) setPalet(paletDariFoto(p));
+              }}
+            />
           ) : (
             <div className="brand-gradient absolute inset-0"><div className="brand-stripes absolute inset-0" /></div>
           )}
@@ -345,12 +416,14 @@ export function ProductView({ product, settings, addons = [] }: { product: Produ
           <div className="mt-3 border-t border-line pt-2.5 md:mt-6 md:pt-4">
             <h2 className="font-display text-base font-bold uppercase md:text-lg">Add On</h2>
             <p className="mb-1.5 text-[11px] leading-snug text-muted md:mb-2.5 md:text-xs">Klik untuk menambahkan. Harga otomatis bertambah.</p>
+            {palet && <FilterMockup id={idFilter} palet={palet} />}
             <div className="space-y-2 md:space-y-3">
               {addonBerjenis.map((a) => (
                 <BarisAddon
                   key={a.id}
                   judul={a.name}
                   satu
+                  filter={filterAddon}
                   items={a.pilihan.map((o) => ({ ...o, image_url: o.image_url ?? a.image_url }))}
                   aktif={(id) => addonDipilih[a.id] === id}
                   onPilih={(id) => toggleAddon(a.id, id)}
@@ -360,6 +433,7 @@ export function ProductView({ product, settings, addons = [] }: { product: Produ
                 <BarisAddon
                   judul={addonBerjenis.length ? "Tambahan lain" : undefined}
                   items={addonBiasa}
+                  filter={filterAddon}
                   aktif={(id) => id in addonDipilih}
                   onPilih={(id) => toggleAddon(id)}
                 />
