@@ -14,6 +14,7 @@ export type ProductValues = {
   harga_coret?: number | null;
   label?: string | null;
   satuan?: string | null;
+  addon_gratis?: string[] | null;
 };
 
 export const inputClass =
@@ -28,9 +29,11 @@ export function Notice({ state }: { state: ActionState }) {
 export function ProductForm({
   product,
   categories,
+  addons = [],
 }: {
   product?: ProductValues;
   categories: { id: string; name: string; parent_id?: string | null }[];
+  addons?: { id: string; name: string }[];
 }) {
   const utama = categories.filter((c) => !c.parent_id);
   const [state, action, pending] = useActionState(simpanProduk.bind(null, product?.id ?? null), {});
@@ -108,6 +111,27 @@ export function ProductForm({
           </label>
         </div>
       </fieldset>
+
+      {addons.length > 0 && (
+        <fieldset className="rounded-lg border border-line p-4">
+          <legend className="px-1 text-sm font-medium">Add-on gratis untuk produk ini (opsional)</legend>
+          <p className="mb-3 text-xs text-muted">Semua pilihan di dalam add-on yang dicentang tampil &ldquo;Free&rdquo; di produk ini saja.</p>
+          <div className="flex flex-wrap gap-x-5 gap-y-2">
+            {addons.map((a) => (
+              <label key={a.id} className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  name="addon_gratis"
+                  value={a.id}
+                  defaultChecked={product?.addon_gratis?.includes(a.id) ?? false}
+                  className="h-4 w-4 accent-[var(--brand-orange)]"
+                />
+                {a.name}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
 
       {product && (
         <label className="block">

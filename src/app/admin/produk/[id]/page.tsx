@@ -38,11 +38,12 @@ export default async function UbahProdukPage({ params, searchParams }: PageProps
   const { baru } = await searchParams;
   const { supabase } = await requireAdmin();
 
-  const [{ data: product }, { data: categories }, { data: variants }, { data: images }] = await Promise.all([
-    supabase.from("products").select("id, name, slug, description, category_id, base_price, harga_coret, label, satuan, is_active, konvexa_produk_id").eq("id", id).maybeSingle(),
+  const [{ data: product }, { data: categories }, { data: variants }, { data: images }, { data: addons }] = await Promise.all([
+    supabase.from("products").select("id, name, slug, description, category_id, base_price, harga_coret, label, satuan, addon_gratis, is_active, konvexa_produk_id").eq("id", id).maybeSingle(),
     supabase.from("categories").select("id, name, parent_id").order("sort_order").order("name"),
     supabase.from("product_variants").select("id, color_name, color_hex, size, sku, price, stock, is_active, konvexa_produk_id").eq("product_id", id),
     supabase.from("product_images").select("id, url, color_name, sort_order").eq("product_id", id).order("sort_order"),
+    supabase.from("addons").select("id, name").order("sort_order").order("name"),
   ]);
   if (!product) notFound();
 
@@ -77,7 +78,7 @@ export default async function UbahProdukPage({ params, searchParams }: PageProps
 
       <section>
         <h2 className="mb-3 font-display text-lg font-bold uppercase">1. Info produk</h2>
-        <ProductForm product={product} categories={categories ?? []} />
+        <ProductForm product={product} categories={categories ?? []} addons={addons ?? []} />
       </section>
 
       <section className="space-y-4 rounded-xl border border-line bg-white p-5">

@@ -12,7 +12,7 @@ export type Addon = { id: string; name: string; price: number; image_url: string
  */
 async function _getAddonsForProduct(productId: string): Promise<Addon[]> {
   const db = createPublicClient();
-  const { data: p } = await db.from("products").select("category_id, categories(parent_id)").eq("id", productId).maybeSingle();
+  const { data: p } = await db.from("products").select("category_id, addon_gratis, categories(parent_id)").eq("id", productId).maybeSingle();
   const kategori = [p?.category_id, (p?.categories as unknown as { parent_id: string | null } | null)?.parent_id].filter(Boolean) as string[];
   if (!kategori.length) return [];
   const { data, error } = await db
@@ -26,10 +26,12 @@ async function _getAddonsForProduct(productId: string): Promise<Addon[]> {
     console.error("[addons]", error.message);
     return [];
   }
-  // Pilihan tanpa harga sendiri memakai harga add-on
+  const gratis = new Set((p?.addon_gratis ?? []) as string[]);
+  // Pilihan tanpa harga sendiri memakai harga add-on; add-on yang digratiskan untuk produk ini = 0
   return (data as (Omit<Addon, "pilihan"> & { pilihan: (Omit<PilihanAddon, "price"> & { price: number | null })[] | null })[]).map((a) => ({
     ...a,
-    pilihan: (a.pilihan ?? []).map((o) => ({ ...o, price: o.price ?? a.price })),
+    price: gratis.has(a.id) ? 0 : a.price,
+    pilihan: (a.pilihan ?? []).map((o) => ({ ...o, price: gratis.has(a.id) ? 0 : o.price ?? a.price })),
   }));
 }
 
