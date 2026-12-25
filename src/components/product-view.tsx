@@ -137,7 +137,8 @@ function BarisAddon({ judul, items, satu, filter, aktif, onPilih }: { judul?: st
                       <path d="M5 12.5l4.5 4.5L19 7.5" />
                     </svg>
                   </span>
-                  <span className="absolute inset-x-0 bottom-0 bg-white/90 py-0.5 text-center text-[11px] font-semibold leading-tight text-brand-orange">
+                  {/* Tanpa latar: garis tepi putih tipis di huruf menjaga harga terbaca di gambar gelap maupun terang */}
+                  <span className="absolute inset-x-0 bottom-0.5 text-center text-[11px] font-bold leading-tight text-brand-orange [paint-order:stroke] [-webkit-text-stroke:2px_white]">
                     {hargaAddon(o.price)}
                   </span>
                 </span>
