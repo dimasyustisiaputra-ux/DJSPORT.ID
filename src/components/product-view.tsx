@@ -77,7 +77,7 @@ function BarisAddon({ judul, items, satu, aktif, onPilih }: { judul?: string; it
                     {hargaAddon(o.price)}
                   </span>
                 </span>
-                <span className="mt-1 block text-[11px] font-medium leading-tight">{o.name}</span>
+                <span className="mt-0.5 block text-[10px] font-medium leading-tight tracking-tighter md:mt-1 md:text-[11px] md:tracking-normal">{o.name}</span>
               </button>
             );
           })}
@@ -230,7 +230,7 @@ export function ProductView({ product, settings, addons = [] }: { product: Produ
   const gambar = foto[fotoAktif] ?? foto[0];
 
   return (
-    <div className="grid gap-8 md:grid-cols-2 md:gap-12">
+    <div className="grid gap-3 md:grid-cols-2 md:gap-12">
       {/* Galeri */}
       <div>
         <div className="relative aspect-[4/5] overflow-hidden rounded-xl bg-brand-paper">
@@ -241,7 +241,7 @@ export function ProductView({ product, settings, addons = [] }: { product: Produ
           )}
         </div>
         {foto.length > 1 && (
-          <div className="mt-3 grid grid-cols-5 gap-2">
+          <div className="mt-2 grid grid-cols-5 gap-1.5 md:mt-3 md:gap-2">
             {foto.map((f, i) => (
               <button
                 key={f.url}
@@ -260,19 +260,19 @@ export function ProductView({ product, settings, addons = [] }: { product: Produ
       {/* Info & pilihan (min-w-0: slider add-on tidak boleh melebarkan halaman di HP) */}
       <div className="min-w-0">
         {product.category && (
-          <p className="font-display text-sm font-semibold uppercase tracking-[0.2em] text-brand-orange">{product.category.name}</p>
+          <p className="font-display text-xs font-semibold uppercase leading-tight tracking-[0.15em] text-brand-orange md:text-sm md:tracking-[0.2em]">{product.category.name}</p>
         )}
-        <h1 className="mt-1 font-display text-3xl font-bold uppercase leading-tight md:text-4xl">{product.name}</h1>
-        <p className="mt-3 text-2xl font-bold">{harga}</p>
+        <h1 className="mt-0.5 font-display text-2xl font-bold uppercase leading-tight md:mt-1 md:text-4xl">{product.name}</h1>
+        <p className="mt-0.5 text-xl font-bold leading-tight md:mt-3 md:text-2xl">{harga}</p>
         {tambahan > 0 && (
-          <p className="mt-1 text-sm text-muted">
+          <p className="mt-0.5 text-xs text-muted md:mt-1 md:text-sm">
             Termasuk add-on <span className="font-semibold text-brand-orange">+{rupiah(tambahan)}</span>
           </p>
         )}
 
         {product.colors.length > 0 && (
-          <div className="mt-6">
-            <p className="mb-2 text-sm font-medium">
+          <div className="mt-3 md:mt-6">
+            <p className="mb-1.5 text-sm font-medium md:mb-2">
               Warna: <span className="font-semibold">{warna}</span>
             </p>
             <div className="flex flex-wrap gap-2">
@@ -298,8 +298,8 @@ export function ProductView({ product, settings, addons = [] }: { product: Produ
         )}
 
         {product.sizes.length > 0 && (
-          <div className="mt-6">
-            <p className="mb-2 text-sm font-medium">Ukuran</p>
+          <div className="mt-3 md:mt-6">
+            <p className="mb-1.5 text-sm font-medium md:mb-2">Ukuran</p>
             <div className="flex flex-wrap gap-2">
               {product.sizes.map((s) => {
                 const v = varianUkuran(s);
@@ -329,23 +329,23 @@ export function ProductView({ product, settings, addons = [] }: { product: Produ
         )}
 
         {!product.inStock && (
-          <p className="mt-6 rounded-md bg-brand-paper px-4 py-3 text-sm font-semibold">
+          <p className="mt-3 rounded-md bg-brand-paper px-3 py-2 md:mt-6 md:px-4 md:py-3 text-sm font-semibold">
             Stok sedang kosong. Tanyakan ketersediaan atau pre-order ke tim sales kami.
           </p>
         )}
 
         {(warnaBisaDipesan || settings.whatsappNumber) && (
           <>
-            <div className="mt-6 flex flex-wrap items-center gap-3">
+            <div className="mt-3 flex flex-wrap items-center gap-2 md:mt-6 md:gap-3">
               {warnaBisaDipesan && (
-                <button onClick={masukkanKeranjang} className="brand-gradient flex-1 rounded-md px-6 py-3 font-semibold text-white">
+                <button onClick={masukkanKeranjang} className="brand-gradient flex-1 rounded-md px-6 py-2.5 font-semibold md:py-3 text-white">
                   Tambah ke Keranjang
                 </button>
               )}
               {settings.whatsappNumber && (
                 <button
                   onClick={bukaWhatsApp}
-                  className={`flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-3 text-sm font-semibold sm:text-base ${
+                  className={`flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2.5 text-sm font-semibold sm:text-base md:py-3 ${
                     warnaBisaDipesan ? "border border-[#25D366] text-[#128C4B] hover:bg-[#25D366]/10" : "bg-[#25D366] text-white hover:bg-[#1ebe5a]"
                   }`}
                 >
@@ -359,7 +359,7 @@ export function ProductView({ product, settings, addons = [] }: { product: Produ
                 type="button"
                 onClick={bagikan}
                 aria-label="Bagikan link produk"
-                className="flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-line px-3 py-3 text-sm font-semibold sm:gap-2 sm:px-4 sm:text-base hover:border-brand-ink"
+                className="flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-line px-3 py-2.5 text-sm font-semibold sm:gap-2 md:py-3 sm:px-4 sm:text-base hover:border-brand-ink"
               >
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
                   {/* panah teruskan (melengkung ke kanan) */}
@@ -376,7 +376,7 @@ export function ProductView({ product, settings, addons = [] }: { product: Produ
                 )}
               </div>
             )}
-            <p className="mt-3 text-xs text-muted">
+            <p className="mt-1.5 text-[11px] leading-snug text-muted md:mt-3 md:text-xs">
               {warnaBisaDipesan
                 ? "Pesan langsung lewat keranjang (tanpa daftar akun), atau tanyakan dulu ke tim sales lewat WhatsApp."
                 : "Pilihan warna dan ukuran Anda akan otomatis tertulis di pesan untuk tim sales DJSport."}
@@ -385,17 +385,17 @@ export function ProductView({ product, settings, addons = [] }: { product: Produ
         )}
 
         {product.description && (
-          <div className="mt-8 border-t border-line pt-6">
-            <h2 className="mb-2 font-display text-lg font-bold uppercase">Deskripsi</h2>
-            <p className="whitespace-pre-line text-sm leading-relaxed text-foreground/80">{product.description}</p>
+          <div className="mt-3 border-t border-line pt-2.5 md:mt-8 md:pt-6">
+            <h2 className="mb-0.5 font-display text-base md:mb-2 md:text-lg font-bold uppercase">Deskripsi</h2>
+            <p className="whitespace-pre-line text-[13px] leading-snug text-foreground/80 md:text-sm md:leading-relaxed">{product.description}</p>
           </div>
         )}
 
         {addons.length > 0 && (
-          <div className="mt-6 border-t border-line pt-4">
-            <h2 className="font-display text-lg font-bold uppercase">Add On</h2>
-            <p className="mb-2.5 text-xs text-muted">Klik untuk menambahkan ke pesanan. Harga otomatis bertambah.</p>
-            <div className="space-y-3">
+          <div className="mt-3 border-t border-line pt-2.5 md:mt-6 md:pt-4">
+            <h2 className="font-display text-base font-bold uppercase md:text-lg">Add On</h2>
+            <p className="mb-1.5 text-[11px] leading-snug text-muted md:mb-2.5 md:text-xs">Klik untuk menambahkan. Harga otomatis bertambah.</p>
+            <div className="space-y-2 md:space-y-3">
               {addonBerjenis.map((a) => (
                 <BarisAddon
                   key={a.id}

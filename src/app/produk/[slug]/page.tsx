@@ -44,12 +44,12 @@ async function Detail({ params }: Pick<PageProps<"/produk/[slug]">, "params">) {
 export default function ProdukPage({ params }: PageProps<"/produk/[slug]">) {
   return (
     <main className="flex-1">
-      <div className="mx-auto max-w-6xl px-4 py-8 md:py-12">
+      <div className="mx-auto max-w-6xl px-4 pb-5 pt-2.5 md:py-12">
         <Link href="/#produk" className="text-sm text-muted hover:text-brand-orange">← Semua produk</Link>
-        <div className="mt-4">
+        <div className="mt-2 md:mt-4">
           <Suspense
             fallback={
-              <div className="grid gap-8 md:grid-cols-2">
+              <div className="grid gap-3 md:grid-cols-2 md:gap-12">
                 <div className="aspect-[4/5] animate-pulse rounded-xl bg-brand-paper" />
                 <div className="space-y-3">
                   <div className="h-10 w-3/4 animate-pulse rounded bg-brand-paper" />
