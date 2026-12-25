@@ -116,7 +116,7 @@ function BarisAddon({ judul, items, satu, filter, aktif, onPilih }: { judul?: st
                 type="button"
                 onClick={() => onPilih(o.id)}
                 aria-pressed={dipilih}
-                className="group flex w-[calc((100%-1.5rem)/4)] shrink-0 snap-start flex-col text-left"
+                className="group flex w-[calc((100%-1.5rem)/4)] relative shrink-0 snap-start flex-col pt-2 text-left"
               >
                 <span
                   className={`relative isolate block aspect-square w-full overflow-hidden rounded-lg border bg-linear-to-b from-[#e6e7e9] to-[#d3d5d8] transition ${
@@ -132,14 +132,19 @@ function BarisAddon({ judul, items, satu, filter, aktif, onPilih }: { judul?: st
                     {hargaAddon(o.price)}
                   </span>
                 </span>
-                <span className={`mt-1 block w-full text-center text-[10px] leading-tight ${dipilih ? "font-semibold" : "font-medium"} tracking-tighter md:text-[11px] md:tracking-normal`}>{o.name}</span>
+                {/* Judul menempel di tepi atas kotak */}
+                <span className="absolute inset-x-0 top-0 flex justify-center">
+                  <span className={`whitespace-nowrap rounded-full bg-brand-orange py-[3px] font-semibold leading-none tracking-tighter text-white md:px-2 md:text-[10px] ${o.name.length > 14 ? "px-1 text-[8px]" : "px-1.5 text-[9px] md:tracking-normal"}`}>
+                    {o.name}
+                  </span>
+                </span>
               </button>
             );
           })}
         </div>
         {items.length > KOTAK_TERLIHAT && (
           // Lapisan setinggi gambar (kotak pertama) supaya panah berada di tengah gambar, bukan di tengah teks
-          <div className="pointer-events-none absolute inset-x-0 top-0">
+          <div className="pointer-events-none absolute inset-x-0 top-2">
             <div className="aspect-square w-[calc((100%-1.5rem)/4)]" />
             {!ujung.kiri && (
               <button type="button" onClick={() => geser(-1)} aria-label={`Pilihan ${judul ?? "add-on"} sebelumnya`} className={`${panah} pointer-events-auto -left-3`}>
