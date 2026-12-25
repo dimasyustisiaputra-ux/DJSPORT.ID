@@ -9,6 +9,8 @@ import { linkWhatsApp, type SiteSettings } from "@/lib/whatsapp";
 import { tambahKeKeranjang } from "@/lib/cart";
 import type { Addon } from "@/lib/addons";
 
+const hargaAddon = (harga: number) => (harga > 0 ? `+${rupiah(harga)}` : "Free");
+
 type ItemAddon = { id: string; name: string; price: number; image_url: string | null };
 
 /** Satu baris add-on: 3 kotak terlihat, sisanya digeser dengan tombol panah (atau diusap di HP). */
@@ -72,7 +74,7 @@ function BarisAddon({ judul, items, satu, aktif, onPilih }: { judul?: string; it
                     </svg>
                   </span>
                   <span className="absolute inset-x-0 bottom-0 bg-white/90 py-0.5 text-center text-[11px] font-semibold leading-tight text-brand-orange">
-                    +{rupiah(o.price)}
+                    {hargaAddon(o.price)}
                   </span>
                 </span>
                 <span className="mt-1 block text-[11px] font-medium leading-tight">{o.name}</span>
@@ -196,7 +198,7 @@ export function ProductView({ product, settings, addons = [] }: { product: Produ
       warna ? `Warna: ${warna}` : null,
       product.sizes.length ? `Ukuran: ${terpilih?.size ?? "(belum dipilih)"}` : null,
       ...(addonTerpilih.length
-        ? ["", "Add On:", ...addonTerpilih.map((a) => `- ${a.name} (+${rupiah(a.price)})`), "", `Total: ${harga}`]
+        ? ["", "Add On:", ...addonTerpilih.map((a) => `- ${a.name} (${hargaAddon(a.price)})`), "", `Total: ${harga}`]
         : [`Harga: ${harga}`]),
       "",
       window.location.origin + `/produk/${product.slug}`,
