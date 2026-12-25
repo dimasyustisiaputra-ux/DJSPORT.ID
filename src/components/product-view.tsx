@@ -137,12 +137,11 @@ function BarisAddon({ judul, items, satu, filter, aktif, onPilih }: { judul?: st
                       <path d="M5 12.5l4.5 4.5L19 7.5" />
                     </svg>
                   </span>
-                  {/* Tanpa latar: garis tepi putih tipis di huruf menjaga harga terbaca di gambar gelap maupun terang */}
-                  <span className="absolute inset-x-0 bottom-0.5 text-center text-[11px] font-bold leading-tight text-brand-orange [paint-order:stroke] [-webkit-text-stroke:2px_white]">
+                  <span className="absolute inset-x-0 bottom-0.5 text-center text-[11px] font-bold leading-tight text-brand-orange">
                     {hargaAddon(o.price)}
                   </span>
                 </span>
-                <span className="mt-0.5 block text-[10px] font-medium leading-tight tracking-tighter md:mt-1 md:text-[11px] md:tracking-normal">{o.name}</span>
+                <span className="mt-0.5 block w-full text-center text-[10px] font-medium leading-tight tracking-tighter md:mt-1 md:text-[11px] md:tracking-normal">{o.name}</span>
               </button>
             );
           })}
