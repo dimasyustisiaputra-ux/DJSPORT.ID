@@ -1,7 +1,10 @@
 import { cache } from "react";
 import { createPublicClient } from "@/lib/supabase/public";
 
-export type Addon = { id: string; name: string; price: number; image_url: string | null };
+/** Satu jenis di dalam add-on (mis. "Kerah Polo" di add-on Kerah). */
+export type PilihanAddon = { id: string; name: string; price: number; image_url: string | null };
+/** `pilihan` kosong = add-on biasa yang langsung dicentang. */
+export type Addon = { id: string; name: string; price: number; image_url: string | null; pilihan: PilihanAddon[] };
 
 /**
  * Add-on aktif untuk sebuah produk: add-on yang kategorinya mencakup kategori produk atau induknya.
@@ -14,7 +17,7 @@ async function _getAddonsForProduct(productId: string): Promise<Addon[]> {
   if (!kategori.length) return [];
   const { data, error } = await db
     .from("addons")
-    .select("id, name, price, image_url")
+    .select("id, name, price, image_url, pilihan")
     .eq("is_active", true)
     .overlaps("category_ids", kategori)
     .order("sort_order")
@@ -23,7 +26,11 @@ async function _getAddonsForProduct(productId: string): Promise<Addon[]> {
     console.error("[addons]", error.message);
     return [];
   }
-  return data as Addon[];
+  // Pilihan tanpa harga sendiri memakai harga add-on
+  return (data as (Omit<Addon, "pilihan"> & { pilihan: (Omit<PilihanAddon, "price"> & { price: number | null })[] | null })[]).map((a) => ({
+    ...a,
+    pilihan: (a.pilihan ?? []).map((o) => ({ ...o, price: o.price ?? a.price })),
+  }));
 }
 
 export const getAddonsForProduct = cache(_getAddonsForProduct);

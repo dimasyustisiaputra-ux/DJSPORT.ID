@@ -6,12 +6,79 @@ import { inputClass, Notice } from "@/components/admin/product-form";
 import { GambarInput } from "@/components/admin/banner-form";
 import { rupiah } from "@/lib/format";
 
-export type AdminAddon = { id: string; name: string; price: number; image_url: string | null; category_ids: string[]; is_active: boolean };
+type AdminPilihan = { id: string; name: string; price: number | null; image_url: string | null };
+export type AdminAddon = {
+  id: string;
+  name: string;
+  price: number;
+  image_url: string | null;
+  category_ids: string[];
+  is_active: boolean;
+  pilihan: AdminPilihan[] | null;
+};
 type Kategori = { id: string; name: string; sub: boolean };
+
+/** Pilihan yang sedang diedit; harga berupa teks seperti diketik */
+type DrafPilihan = { id: string; name: string; price: string; image_url: string | null };
+
+/** Daftar pilihan di dalam satu add-on (mis. 10 jenis kerah). Dikirim bersama form sebagai JSON. */
+function PilihanInput({ nilai, onChange }: { nilai: DrafPilihan[]; onChange: (f: (l: DrafPilihan[]) => DrafPilihan[]) => void }) {
+  const ubah = (id: string, isi: Partial<DrafPilihan>) => onChange((l) => l.map((o) => (o.id === id ? { ...o, ...isi } : o)));
+  const geser = (i: number, arah: -1 | 1) =>
+    onChange((l) => {
+      const baru = [...l];
+      [baru[i], baru[i + arah]] = [baru[i + arah], baru[i]];
+      return baru;
+    });
+
+  return (
+    <fieldset>
+      <legend className="mb-1 text-sm font-medium">Pilihan / jenis (opsional)</legend>
+      <input type="hidden" name="pilihan" value={JSON.stringify(nilai)} />
+      <div className="space-y-3 rounded-md border border-line bg-white p-3">
+        <p className="text-xs text-muted">
+          Mis. add-on Kerah berisi 10 jenis kerah. Pengunjung memilih salah satu. Kosongkan daftar ini bila add-on tidak punya jenis.
+        </p>
+        {nilai.map((o, i) => (
+          <div key={o.id} className="flex gap-3 rounded-md bg-brand-paper p-3">
+            <div className="flex flex-col">
+              <button type="button" disabled={i === 0} onClick={() => geser(i, -1)} aria-label={`Naikkan pilihan ${i + 1}`} className="px-1 text-xs text-muted hover:text-brand-ink disabled:opacity-20">▲</button>
+              <button type="button" disabled={i === nilai.length - 1} onClick={() => geser(i, 1)} aria-label={`Turunkan pilihan ${i + 1}`} className="px-1 text-xs text-muted hover:text-brand-ink disabled:opacity-20">▼</button>
+            </div>
+            <div className="grid min-w-0 flex-1 gap-3 sm:grid-cols-[170px_1fr_1fr]">
+              <GambarInput label={`Gambar pilihan ${i + 1}`} hint="Kotak, 600×600 px." name="" value={o.image_url} onChange={(url) => ubah(o.id, { image_url: url })} />
+              <label className="block">
+                <span className="mb-1 block text-sm font-medium">Nama pilihan</span>
+                <input required maxLength={60} value={o.name} onChange={(e) => ubah(o.id, { name: e.target.value })} placeholder="Kerah Polo" className={inputClass} />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-sm font-medium">Harga tambahan (Rp)</span>
+                <input inputMode="numeric" value={o.price} onChange={(e) => ubah(o.id, { price: e.target.value })} placeholder="Sama dengan add-on" className={inputClass} />
+              </label>
+            </div>
+            <button type="button" onClick={() => onChange((l) => l.filter((x) => x.id !== o.id))} className="self-start rounded-md px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-50">
+              Hapus
+            </button>
+          </div>
+        ))}
+        <button
+          type="button"
+          onClick={() => onChange((l) => [...l, { id: crypto.randomUUID(), name: "", price: "", image_url: null }])}
+          className="rounded-md border border-line px-3 py-2 text-sm font-semibold hover:border-brand-ink"
+        >
+          + Tambah pilihan
+        </button>
+      </div>
+    </fieldset>
+  );
+}
 
 /** Form tambah / ubah add-on */
 function AddonForm({ addon, kategori, onSelesai }: { addon?: AdminAddon; kategori: Kategori[]; onSelesai?: () => void }) {
   const [gambar, setGambar] = useState<string | null>(addon?.image_url ?? null);
+  const [pilihan, setPilihan] = useState<DrafPilihan[]>(() =>
+    (addon?.pilihan ?? []).map((o) => ({ ...o, price: o.price === null ? "" : o.price.toLocaleString("id-ID") })),
+  );
   const ref = useRef<HTMLFormElement>(null);
   const [state, action, pending] = useActionState<AddonState, FormData>(async (prev, fd) => {
     const res = await simpanAddon(addon?.id ?? null, prev, fd);
@@ -20,6 +87,7 @@ function AddonForm({ addon, kategori, onSelesai }: { addon?: AdminAddon; kategor
       else {
         ref.current?.reset();
         setGambar(null);
+        setPilihan([]);
       }
     }
     return res;
@@ -52,9 +120,10 @@ function AddonForm({ addon, kategori, onSelesai }: { addon?: AdminAddon; kategor
                 placeholder="15.000"
                 className={inputClass}
               />
-              <span className="mt-1 block text-xs text-muted">Ditambahkan ke harga produk per pcs.</span>
+              <span className="mt-1 block text-xs text-muted">Per pcs. Dipakai juga untuk pilihan yang harganya dikosongkan.</span>
             </label>
           </div>
+          <PilihanInput nilai={pilihan} onChange={setPilihan} />
           <fieldset>
             <legend className="mb-1 text-sm font-medium">Tampil di kategori</legend>
             <div className="flex flex-wrap gap-x-4 gap-y-1.5 rounded-md border border-line bg-white p-3">
@@ -124,7 +193,10 @@ function Baris({ addon, kategori, isFirst, isLast }: { addon: AdminAddon; katego
           {addon.name}
           {!addon.is_active && <span className="ml-2 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-normal text-gray-500">nonaktif</span>}
         </p>
-        <p className="text-sm text-brand-orange">+{rupiah(addon.price)}</p>
+        <p className="text-sm text-brand-orange">
+          +{rupiah(addon.price)}
+          {!!addon.pilihan?.length && <span className="text-muted"> · {addon.pilihan.length} pilihan</span>}
+        </p>
         <p className="truncate text-xs text-muted">{namaKategori.length ? namaKategori.join(", ") : "Belum ada kategori"}</p>
       </div>
       <button onClick={() => setEdit(true)} className="rounded-md border border-line px-3 py-1.5 text-xs font-semibold hover:border-brand-ink">
