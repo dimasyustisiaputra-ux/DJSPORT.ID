@@ -13,7 +13,7 @@ const hargaAddon = (harga: number) => (harga > 0 ? `+${rupiah(harga)}` : "Free")
 
 type ItemAddon = { id: string; name: string; price: number; image_url: string | null };
 
-/** Satu baris add-on: 3 kotak terlihat, sisanya digeser dengan tombol panah (atau diusap di HP). */
+/** Satu baris add-on: 4 kotak terlihat, sisanya digeser dengan tombol panah (atau diusap di HP). */
 function BarisAddon({ judul, items, satu, aktif, onPilih }: { judul?: string; items: ItemAddon[]; satu?: boolean; aktif: (id: string) => boolean; onPilih: (id: string) => void }) {
   const rel = useRef<HTMLDivElement>(null);
   const [ujung, setUjung] = useState({ kiri: true, kanan: false });
@@ -29,8 +29,8 @@ function BarisAddon({ judul, items, satu, aktif, onPilih }: { judul?: string; it
   const panah = "absolute top-1/2 z-10 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-white text-brand-ink shadow-md hover:border-brand-ink";
 
   return (
-    // lebar dibatasi supaya kotak tetap kecil dan bagian add-on padat
-    <div className="max-w-72">
+    // HP: 4 kotak memenuhi lebar layar; layar lebar: dibatasi supaya kotak tidak terlalu besar
+    <div className="md:max-w-md">
       {judul && (
         <p className="mb-1 text-xs font-medium">
           {judul}
@@ -51,7 +51,7 @@ function BarisAddon({ judul, items, satu, aktif, onPilih }: { judul?: string; it
                 type="button"
                 onClick={() => onPilih(o.id)}
                 aria-pressed={dipilih}
-                className="group flex w-[calc((100%-1rem)/3)] shrink-0 snap-start flex-col text-left"
+                className="group flex w-[calc((100%-1.5rem)/4)] shrink-0 snap-start flex-col text-left"
               >
                 <span
                   className={`relative block aspect-square w-full overflow-hidden rounded-lg border-2 bg-brand-paper transition ${
@@ -59,7 +59,7 @@ function BarisAddon({ judul, items, satu, aktif, onPilih }: { judul?: string; it
                   }`}
                 >
                   {o.image_url ? (
-                    <Image src={o.image_url} alt="" fill sizes="96px" className="object-cover" />
+                    <Image src={o.image_url} alt="" fill sizes="(min-width: 768px) 112px, 25vw" className="object-cover" />
                   ) : (
                     <span className="brand-gradient absolute inset-0 opacity-80" />
                   )}
@@ -82,10 +82,10 @@ function BarisAddon({ judul, items, satu, aktif, onPilih }: { judul?: string; it
             );
           })}
         </div>
-        {items.length > 3 && (
+        {items.length > 4 && (
           // Lapisan setinggi gambar (kotak pertama) supaya panah berada di tengah gambar, bukan di tengah teks
           <div className="pointer-events-none absolute inset-x-0 top-0">
-            <div className="aspect-square w-[calc((100%-1rem)/3)]" />
+            <div className="aspect-square w-[calc((100%-1.5rem)/4)]" />
             {!ujung.kiri && (
               <button type="button" onClick={() => geser(-1)} aria-label={`Pilihan ${judul ?? "add-on"} sebelumnya`} className={`${panah} pointer-events-auto -left-3`}>
                 <Panah arah="kiri" />
@@ -334,6 +334,41 @@ export function ProductView({ product, settings, addons = [] }: { product: Produ
           </p>
         )}
 
+        {product.description && (
+          <div className="mt-3 border-t border-line pt-2.5 md:mt-8 md:pt-6">
+            <h2 className="mb-0.5 font-display text-base md:mb-2 md:text-lg font-bold uppercase">Deskripsi</h2>
+            <p className="whitespace-pre-line text-[13px] leading-snug text-foreground/80 md:text-sm md:leading-relaxed">{product.description}</p>
+          </div>
+        )}
+
+        {addons.length > 0 && (
+          <div className="mt-3 border-t border-line pt-2.5 md:mt-6 md:pt-4">
+            <h2 className="font-display text-base font-bold uppercase md:text-lg">Add On</h2>
+            <p className="mb-1.5 text-[11px] leading-snug text-muted md:mb-2.5 md:text-xs">Klik untuk menambahkan. Harga otomatis bertambah.</p>
+            <div className="space-y-2 md:space-y-3">
+              {addonBerjenis.map((a) => (
+                <BarisAddon
+                  key={a.id}
+                  judul={a.name}
+                  satu
+                  items={a.pilihan.map((o) => ({ ...o, image_url: o.image_url ?? a.image_url }))}
+                  aktif={(id) => addonDipilih[a.id] === id}
+                  onPilih={(id) => toggleAddon(a.id, id)}
+                />
+              ))}
+              {addonBiasa.length > 0 && (
+                <BarisAddon
+                  judul={addonBerjenis.length ? "Tambahan lain" : undefined}
+                  items={addonBiasa}
+                  aktif={(id) => id in addonDipilih}
+                  onPilih={(id) => toggleAddon(id)}
+                />
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Tombol pesan & bagikan: paling bawah, setelah add-on dipilih */}
         {(warnaBisaDipesan || settings.whatsappNumber) && (
           <>
             <div className="mt-3 flex flex-wrap items-center gap-2 md:mt-6 md:gap-3">
@@ -376,46 +411,12 @@ export function ProductView({ product, settings, addons = [] }: { product: Produ
                 )}
               </div>
             )}
-            <p className="mt-1.5 text-[11px] leading-snug text-muted md:mt-3 md:text-xs">
-              {warnaBisaDipesan
-                ? "Pesan langsung lewat keranjang (tanpa daftar akun), atau tanyakan dulu ke tim sales lewat WhatsApp."
-                : "Pilihan warna dan ukuran Anda akan otomatis tertulis di pesan untuk tim sales DJSport."}
-            </p>
+            {warnaBisaDipesan && (
+              <p className="mt-1.5 text-[11px] leading-snug text-muted md:mt-3 md:text-xs">
+                Pesan langsung lewat keranjang (tanpa daftar akun), atau tanyakan dulu ke tim sales lewat WhatsApp.
+              </p>
+            )}
           </>
-        )}
-
-        {product.description && (
-          <div className="mt-3 border-t border-line pt-2.5 md:mt-8 md:pt-6">
-            <h2 className="mb-0.5 font-display text-base md:mb-2 md:text-lg font-bold uppercase">Deskripsi</h2>
-            <p className="whitespace-pre-line text-[13px] leading-snug text-foreground/80 md:text-sm md:leading-relaxed">{product.description}</p>
-          </div>
-        )}
-
-        {addons.length > 0 && (
-          <div className="mt-3 border-t border-line pt-2.5 md:mt-6 md:pt-4">
-            <h2 className="font-display text-base font-bold uppercase md:text-lg">Add On</h2>
-            <p className="mb-1.5 text-[11px] leading-snug text-muted md:mb-2.5 md:text-xs">Klik untuk menambahkan. Harga otomatis bertambah.</p>
-            <div className="space-y-2 md:space-y-3">
-              {addonBerjenis.map((a) => (
-                <BarisAddon
-                  key={a.id}
-                  judul={a.name}
-                  satu
-                  items={a.pilihan.map((o) => ({ ...o, image_url: o.image_url ?? a.image_url }))}
-                  aktif={(id) => addonDipilih[a.id] === id}
-                  onPilih={(id) => toggleAddon(a.id, id)}
-                />
-              ))}
-              {addonBiasa.length > 0 && (
-                <BarisAddon
-                  judul={addonBerjenis.length ? "Tambahan lain" : undefined}
-                  items={addonBiasa}
-                  aktif={(id) => id in addonDipilih}
-                  onPilih={(id) => toggleAddon(id)}
-                />
-              )}
-            </div>
-          </div>
         )}
       </div>
     </div>
