@@ -128,7 +128,7 @@ function BarisAddon({ judul, items, satu, filter, aktif, onPilih }: { judul?: st
                   ) : (
                     <span className="brand-gradient absolute inset-0 opacity-80" />
                   )}
-                  <span className="absolute inset-x-1 bottom-1 rounded-full bg-black py-[3px] text-center text-[10px] font-semibold leading-none text-white md:inset-x-2 md:bottom-2 md:py-1 md:text-[11px]">
+                  <span className="absolute inset-x-1 bottom-1 rounded-full bg-black/50 py-[3px] text-center text-[10px] font-semibold leading-none text-white md:inset-x-2 md:bottom-2 md:py-1 md:text-[11px]">
                     {hargaAddon(o.price)}
                   </span>
                 </span>
